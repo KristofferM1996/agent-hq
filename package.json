@@ -1,0 +1,14 @@
+{
+  "name": "agent-hq",
+  "version": "2.2.0",
+  "description": "A local 3D view of what your AI coding agents are doing.",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "agent-hq.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node agent-hq.js --open",
+    "test": "node --test",
+    "test:ui": "node tools/ui-smoke.mjs"
+  }
+}

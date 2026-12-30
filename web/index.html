@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="agent-hq-token" content="">
+<meta name="referrer" content="no-referrer">
+<title>Agent HQ</title>
+<link rel="stylesheet" href="hq.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5 18.6 13.4 30.5 16 18.6 18.6 16 30.5 13.4 18.6 1.5 16 13.4 13.4Z"/></svg>
+    <div><p class="org">Local</p><h1>Agent HQ</h1></div>
+  </div>
+  <p class="mode" id="mode">Demo · simulated activity</p>
+  <nav class="topacts" aria-label="Agent HQ">
+    <button id="b-queue" class="qbtn" type="button">Your queue <span id="qcount" class="count" hidden>0</span></button>
+    <button id="b-emp" type="button">Agents</button>
+    <button id="b-set" type="button">Settings</button>
+  </nav>
+</header>
+<div class="conn" id="conn" aria-label="Connections"></div>
+
+<main class="app">
+  <div class="stage">
+    <div class="room" id="room">
+      <div class="load" id="load">Opening the office…</div>
+      <canvas id="cv" aria-label="3D view of the office with each agent at work"></canvas>
+      <div id="tags"></div>
+      <div class="camui" id="camui"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="cfollow" type="button" aria-pressed="false">Follow</button><button id="creset" type="button">Reset view</button></div>
+    </div>
+    <div class="bar">
+      <button id="play" type="button" aria-pressed="false">Pause</button>
+      <div class="seg" id="speed" role="group" aria-label="Speed"><button type="button" data-s="1">1×</button><button type="button" data-s="2">2×</button><button type="button" data-s="4">4×</button></div>
+      <button id="bubs" type="button" aria-pressed="true">Speech bubbles</button>
+      <span class="note">Click a person for details. Drag to turn the view, Shift + drag to move it, Ctrl + scroll or pinch to zoom.</span>
+    </div>
+
+    <section class="panel queue" id="queue" aria-labelledby="qh">
+      <div class="phead"><h2 id="qh">Your queue</h2><button type="button" class="sm" id="b-log">Decision log</button></div>
+      <div id="qlist"></div>
+    </section>
+
+    <section class="panel" id="unassigned" hidden aria-labelledby="uh">
+      <h2 id="uh">Unassigned sessions</h2>
+      <div id="ulist"></div>
+    </section>
+
+    <details class="panel demo" id="demo">
+      <summary>Demo controls</summary>
+      <p class="note">Send the selected agent somewhere in the office.</p>
+      <div class="acts" id="acts"><button type="button" data-k="think">Start a task</button><button type="button" data-k="plan">Plan</button><button type="button" data-k="read">Read files</button><button type="button" data-k="edit">Edit code</button><button type="button" data-k="run">Run a command</button><button type="button" data-k="web">Research</button><button type="button" data-k="ask">Ask you</button><button type="button" data-k="idle">Take a break</button></div>
+    </details>
+
+    <section class="panel" aria-labelledby="fh">
+      <h2 id="fh">Activity stream</h2>
+      <ol id="feed" aria-live="off"></ol>
+    </section>
+  </div>
+
+  <aside class="side" aria-label="Team">
+    <h2>Team</h2>
+    <div id="roster"></div>
+    <section class="detail" id="detail" aria-live="off"></section>
+  </aside>
+</main>
+
+<section class="how">
+  <div>
+    <h2>Around the office</h2>
+    <dl class="map">
+      <dt>Workstation</dt><dd>Writing and editing. One screen shows the file, the other the task or the latest command, unless privacy hides them.</dd>
+      <dt>Records shelf</dt><dd>Reading and searching code.</dd>
+      <dt>Server cabinet</dt><dd>Running commands and tests. A head shake means a command failed.</dd>
+      <dt>Globe</dt><dd>Researching on the web.</dd>
+      <dt>Strategy screen</dt><dd>Planning. Otherwise it shows the team’s status.</dd>
+      <dt>Your office</dt><dd>An agent who needs you walks in with a document and waits at your desk. The request appears in your queue.</dd>
+      <dt>Lounge and coffee bar</dt><dd>Idle or waiting for the next task.</dd>
+      <dt>Glass door</dt><dd>Helpers (subagents) come in to assist and leave when they finish.</dd>
+    </dl>
+  </div>
+  <div>
+    <h2>Statuses</h2>
+    <dl class="map stat">
+      <dt><span class="chip t-work">Working</span></dt><dd>Planning, researching, implementing or testing, from the latest log entry.</dd>
+      <dt><span class="chip t-wait">Waiting for you</span></dt><dd>A request is open for you.</dd>
+      <dt><span class="chip t-alert">Blocked</span></dt><dd>The last command failed and nothing has happened for two minutes.</dd>
+      <dt><span class="chip t-done">Completed</span></dt><dd>Finished a task in the last ten minutes.</dd>
+      <dt><span class="chip t-idle">Idle</span></dt><dd>Nothing in progress.</dd>
+      <dt><span class="chip t-off">Unknown or stale</span></dt><dd>No log entry for fifteen minutes while a task seemed to be running.</dd>
+      <dt><span class="chip t-off">Disconnected</span></dt><dd>No sessions, or the connector is not running.</dd>
+    </dl>
+    <p class="note">Agent HQ only reads files on this PC and never calls an AI model, so it uses none of your subscription usage, and it sends nothing over the internet.</p>
+  </div>
+</section>
+
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="dlg-emp" aria-labelledby="mgr-h">
+  <header><h2 id="mgr-h">Agents</h2><button type="button" data-close aria-label="Close">✕</button></header>
+  <div class="mgr" id="mgr-body"></div>
+  <footer><ul class="errs" id="mgr-errs"></ul><button type="button" data-close>Cancel</button><button type="button" id="mgr-save" class="primary">Save</button></footer>
+</dialog>
+
+<dialog id="dlg-set" aria-labelledby="set-h">
+  <header><h2 id="set-h">Settings</h2><button type="button" data-close aria-label="Close">✕</button></header>
+  <div class="setb" id="set-body"></div>
+  <footer><ul class="errs" id="set-errs"></ul><button type="button" data-close>Cancel</button><button type="button" id="set-save" class="primary">Save</button></footer>
+</dialog>
+
+<dialog id="dlg-log" aria-labelledby="log-h">
+  <header><h2 id="log-h">Decision log</h2><button type="button" data-close aria-label="Close">✕</button></header>
+  <div class="logb" id="log-body"></div>
+</dialog>
+
+<dialog id="dlg-doc" aria-labelledby="doc-h">
+  <header><h2 id="doc-h">Self-check</h2><button type="button" data-close aria-label="Close">✕</button></header>
+  <div class="logb" id="doc-body"></div>
+  <footer><span class="note" id="doc-note"></span><button type="button" id="doc-copy">Copy report</button><button type="button" data-close>Close</button></footer>
+</dialog>
+
+<dialog id="dlg-assign" aria-labelledby="as-h">
+  <header><h2 id="as-h">Reassign session</h2><button type="button" data-close aria-label="Close">✕</button></header>
+  <div id="as-body"></div>
+</dialog>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="js/status.js"></script>
+<script src="js/org.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/live.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
