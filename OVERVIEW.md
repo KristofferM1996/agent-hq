@@ -5,7 +5,7 @@ How Agent HQ works, its security model, what has been verified and what hasn't.
 ## How to look at it
 
 - **Without installing:** open `web/index.html` from the folder. It runs a demo with simulated activity and no server.
-- **Live:** follow README.md on a Windows PC with Claude Code, Codex or Antigravity installed.
+- **Live:** follow [the user guide](docs/USER_GUIDE.md) on a Windows PC with Claude Code, Codex or Antigravity installed.
 - **Tests:** `npm test` (64 unit and server tests) and `npm run test:ui` (38 browser checks, needs Playwright).
 - **Self-check:** `node agent-hq.js --doctor` prints what Agent HQ finds on the PC, with nothing private in it.
 
