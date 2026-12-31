@@ -1,6 +1,6 @@
 {
   "name": "agent-hq",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "A local 3D view of what your AI coding agents are doing.",
   "private": true,
   "license": "UNLICENSED",

@@ -6,7 +6,7 @@ How Agent HQ works, its security model, what has been verified and what hasn't.
 
 - **Without installing:** open `web/index.html` from the folder. It runs a demo with simulated activity and no server.
 - **Live:** follow [the user guide](docs/USER_GUIDE.md) on a Windows PC with Claude Code, Codex or Antigravity installed.
-- **Tests:** `npm test` (64 unit and server tests) and `npm run test:ui` (38 browser checks, needs Playwright).
+- **Tests:** `npm test` (67 unit and server tests) and `npm run test:ui` (38 browser checks, needs Playwright).
 - **Self-check:** `node agent-hq.js --doctor` prints what Agent HQ finds on the PC, with nothing private in it.
 
 ## How it works
@@ -80,6 +80,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 | `server/sessions.js` | Per-session store and statuses |
 | `server/privacy.js` | Visibility rules, redaction, safe notification text |
 | `server/security.js` | Host, Origin and token checks; security headers |
+| `server/shortcuts.js` | Desktop and Startup shortcuts for this copy |
 | `server/hooks.js` | Hook install and removal, backups, restore |
 | `server/history.js` | Estimated activity timeline, retention, deletion |
 | `server/discovery.js`, `tailer.js`, `parsers/` | Finding and reading logs |
@@ -95,7 +96,8 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 
 First in a Linux container with Node 22 and headless Chromium. The automated tests and browser checks also pass on Windows 11 with Chrome.
 
-- **64 automated tests**:
+- **67 automated tests**:
+  - Setup and uninstall through the real command line, in temporary folders. Uninstalling one copy leaves another copy's shortcuts alone.
   - Parsers for all three providers, including corrupt, partial, oversized and future-dated lines.
   - Tailing edge cases.
   - The status rules.
@@ -128,7 +130,7 @@ First in a Linux container with Node 22 and headless Chromium. The automated tes
 
 ### Not verified
 
-- **On Windows:** Setup.cmd, winget, shortcuts, Windows notifications, and performance on a daily-use PC.
+- **On Windows:** installing Node.js through winget, Windows notifications, and performance on a daily-use PC.
 - **Real logs** from current versions of the Codex desktop app and the Antigravity desktop app. The parsers follow the formats documented by the open-source pixtuoid project's sample files. Antigravity tool names beyond `read_file`, `run_command` and `grep_search` are mapped by pattern.
 - **Claude Code's live behaviour** with the PermissionRequest hook on the user's version. The tests use the documented output format.
 - **All-day resource use** on real hardware. The page caps drawing at 60 frames a second (24 in low-power mode) and draws nothing when hidden; the connector reads at most 4 MB per file per second.

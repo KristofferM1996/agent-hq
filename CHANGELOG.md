@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- Uninstalling one copy of Agent HQ no longer removes the shortcuts of another copy on the same PC. It used to match them by name only.
+- Setup reads all three answers when they are piped in, and changes nothing if the input ends early.
+- Setup and uninstall now have tests, with their own folders for shortcuts and settings.
+
 ## 2.2.0
 
 - Plainer wording: the AI tools are called agents, and the queue and office are yours. Internal IDs are unchanged, so saved settings still work.

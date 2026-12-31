@@ -35,7 +35,7 @@ Claude Code, Codex, Antigravity ── session logs ──► Node.js server on 
 - Statuses are worked out from log timestamps. They are not a measure of productivity.
 - ChatGPT has no local logs, so it is shown as not connected. Cloud tasks are not shown either.
 - Only Claude Code requests can be answered from the page. Codex and Antigravity must be answered in their own windows.
-- The installer, `Setup.cmd`, has not been tested. The demo and the server have, on Windows and Linux.
+- Setup's questions, hooks and shortcuts are tested automatically on Windows. Installing Node.js through winget is not.
 - The log formats belong to other companies and can change without notice.
 
 ## How it was made

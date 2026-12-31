@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 const DEFAULT_PORT = 4317;
 const { PROVIDERS } = require('../web/js/org.js');
 

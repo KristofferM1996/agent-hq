@@ -6,9 +6,10 @@
 const path = require('path');
 const fs = require('fs');
 const readline = require('readline');
-const { spawn, execFileSync } = require('child_process');
+const { spawn } = require('child_process');
 const { VERSION, DEFAULT_PORT, paths: getPaths, ensureHookSecret } = require('./server/config');
 const hooks = require('./server/hooks');
+const shortcuts = require('./server/shortcuts');
 const { History } = require('./server/history');
 const { DecisionLog } = require('./server/decisions');
 
@@ -32,21 +33,9 @@ const HELP = `Agent HQ ${VERSION}
   node agent-hq.js --doctor [--save] Check everything Agent HQ needs; --save writes the report to diagnostics\
   node agent-hq.js --export-samples Save anonymised log samples to diagnostics\ (structure only, for troubleshooting)
   node agent-hq.js --uninstall      Remove hooks and shortcuts
-  Options: --port <number>
+  Options: --port <number>, --no-browser
 `;
 
-function shortcut(folder, name, extra, minimized) {
-  if (process.platform !== 'win32') return 'skipped (Windows only)';
-  const q = s => s.replace(/'/g, "''");
-  const ps = `$f=[Environment]::GetFolderPath('${folder}');$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $f '${name}.lnk'));` +
-    `$s.TargetPath='${q(process.execPath)}';$s.Arguments='"${q(path.join(DIR, 'agent-hq.js'))}" ${extra}';$s.WorkingDirectory='${q(DIR)}';$s.WindowStyle=${minimized ? 7 : 1};$s.Description='Agent HQ';$s.Save()`;
-  try { execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore' }); return 'created'; } catch { return 'could not be created'; }
-}
-function removeShortcuts() {
-  if (process.platform !== 'win32') return;
-  const ps = "foreach($k in 'Desktop','Startup'){foreach($n in 'Agent HQ','Agent office'){$p=Join-Path ([Environment]::GetFolderPath($k)) \"$n.lnk\";if(Test-Path $p){Remove-Item $p}}}";
-  try { execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore' }); } catch { }
-}
 // Reports for troubleshooting go to the diagnostics folder next to Agent HQ, where they are easy to find.
 function saveDiagnostic(name, ext, text) {
   const dir = path.join(DIR, 'diagnostics');
@@ -69,18 +58,26 @@ function installHooks(remove) {
 
 async function setup() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const ask = (q, def) => new Promise(r => rl.question(`${q} ${def ? '[Y/n]' : '[y/N]'} `, a => { a = a.trim().toLowerCase(); r(a ? a.startsWith('y') : def); }));
+  const lines = rl[Symbol.asyncIterator]();
+  const ask = async (q, def) => {
+    process.stdout.write(`${q} ${def ? '[Y/n]' : '[y/N]'} `);
+    const { value, done } = await lines.next();
+    if (done) return false;                              // no more input: change nothing
+    const a = value.trim().toLowerCase();
+    return a ? a.startsWith('y') : def;
+  };
   console.log(`\nAgent HQ setup (version ${VERSION})\nNothing is changed unless you answer yes.\n`);
   console.log('1. Claude Code hooks let Agent HQ show when Claude Code needs you, and, only if you turn it on');
   console.log('   in Agent HQ, let you answer permission requests from your office. Your settings are backed up first.');
   if (await ask('   Add the hooks to Claude Code?', false)) installHooks(false);
-  if (await ask('2. Put an "Agent HQ" shortcut on your desktop?', true)) console.log('   Desktop shortcut ' + shortcut('Desktop', 'Agent HQ', '--open', false));
-  if (await ask('3. Start Agent HQ in the background when Windows starts?', false)) console.log('   Start with Windows: ' + shortcut('Startup', 'Agent HQ', '', true));
+  if (await ask('2. Put an "Agent HQ" shortcut on your desktop?', true)) console.log('   Desktop shortcut ' + shortcuts.create('Desktop', DIR, '--open', false));
+  if (await ask('3. Start Agent HQ in the background when Windows starts?', false)) console.log('   Start with Windows: ' + shortcuts.create('Startup', DIR, '', true));
   rl.close();
   console.log('\nSetup finished. Starting Agent HQ.\n');
 }
 
 function openBrowser() {
+  if (arg('--no-browser')) return;
   const u = `http://localhost:${PORT}`;
   const c = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]];
   try { spawn(c[0], c[1], { stdio: 'ignore', detached: true }).unref(); } catch { }
@@ -127,8 +124,8 @@ async function main() {
   }
   if (arg('--uninstall')) {
     if (hooks.installed(P.claude, DIR).installed) installHooks(true);
-    removeShortcuts();
-    console.log('Removed Agent HQ shortcuts. Your data folder is ' + P.data + ' (delete it to remove history and settings).');
+    console.log(`Removed ${shortcuts.removeOwn(DIR)} shortcut(s) to this copy of Agent HQ.`);
+    console.log('Your data folder is ' + P.data + ' (delete it to remove history and settings).');
     return;
   }
   if (arg('--setup')) await setup();
