@@ -1,5 +1,7 @@
 # Agent HQ
 
+[![Tests](https://github.com/KristofferM1996/agent-hq/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/agent-hq/actions/workflows/tests.yml)
+
 When several AI coding agents work at the same time, each in its own window, it is hard to see which one is busy, which one has stopped and which one is waiting for an answer. Agent HQ puts them in one place: a 3D office in the browser, where each agent is a person who moves to the part of the room that matches what it is doing. An agent that needs you walks into your office, and the request appears in your queue.
 
 It works with Claude Code, Codex and Antigravity. It reads the session logs those tools already write on the PC. It never calls an AI model and sends nothing over the internet.
