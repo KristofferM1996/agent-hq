@@ -8,9 +8,7 @@
 
 ## 2.1.3
 
-- The project is now called **demo**, everywhere in the app, the documentation and the demo.
 - Agents no longer have numbered IDs. Internally they are `founder`, `chatgpt`, `claude-code`, `codex` and `antigravity`; ones you add are `employee-5` and up. Saved settings, assignment rules, history and the decision log are converted automatically.
-
 
 ## 2.1.2
 
@@ -75,4 +73,4 @@ Agent Office becomes **Agent HQ**.
 
 ## 1.1.0 · Agent Office
 
-The prototype: 3D office with four agents (Claude Code, Codex, Antigravity, ChatGPT), Windows connector for Claude Code, Codex and Antigravity logs, Claude Code approvals from the office, alerts, setup and bundled 3D library. Kept in `releases/agent-office-1.1.0.zip` and git tag `v1.1.0`.
+The prototype: 3D office with four agents (Claude Code, Codex, Antigravity, ChatGPT), Windows connector for Claude Code, Codex and Antigravity logs, Claude Code approvals from the office, alerts, setup and bundled 3D library.

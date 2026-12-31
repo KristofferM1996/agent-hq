@@ -22,7 +22,7 @@ Claude Code, Codex, Antigravity ── session logs ──► Node.js server on 
                                                          └── settings and decisions ────┘
 ```
 
-- **Node.js 18 or newer, no packages to install.** three.js is included for the 3D view.
+- **Node.js 18 or newer, no packages to install.** three.js is included for the 3D view, under its [MIT licence](web/vendor/three-LICENSE.txt).
 - **One parser per tool** turns log lines into the same small set of events, such as reading, editing, running a command or asking.
 - **Sessions are kept apart.** Two Claude Code sessions never overwrite each other's status or requests.
 - **Private data is removed on the server,** before anything reaches the browser.
@@ -35,6 +35,7 @@ Claude Code, Codex, Antigravity ── session logs ──► Node.js server on 
 - Statuses are worked out from log timestamps. They are not a measure of productivity.
 - ChatGPT has no local logs, so it is shown as not connected. Cloud tasks are not shown either.
 - Only Claude Code requests can be answered from the page. Codex and Antigravity must be answered in their own windows.
+- The installer, `Setup.cmd`, has not been tested. The demo and the server have, on Windows and Linux.
 - The log formats belong to other companies and can change without notice.
 
 ## How it was made

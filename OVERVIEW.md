@@ -60,7 +60,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 ## Privacy
 
 - **Excluded** projects and sessions are dropped before parsing results are stored.
-- **Confidential** agents and projects keep only the activity kind and a generic label ("Editing a file"). Prompts, commands and file names are removed when events are stored. The folder and project name stay on the connector, because assignment rules need them, and are never sent to the browser. ChatGPT (Advisor) is confidential by default.
+- **Confidential** agents and projects keep only the activity kind and a generic label ("Editing a file"). Prompts, commands and file names are removed when events are stored. The folder and project name stay on the connector, because assignment rules need them, and the browser gets them only if you click Show full request. A rule you make for a project does contain its folder, and the settings page shows your own rules. ChatGPT (Advisor) is confidential by default.
 - **Privacy mode** hides prompts, commands, file names and folders everywhere, and requires an explicit reveal per request.
 - **Notifications** (toasts and Windows notifications) only say which agent needs attention.
 - **Retention:** history files older than the configured days (default 7) are deleted; history can be deleted at any time. Session details are kept in memory only and forgotten after six quiet hours.
