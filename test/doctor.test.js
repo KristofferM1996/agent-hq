@@ -45,7 +45,7 @@ test('finds damaged settings, hooks for another folder, a busy port and approval
   fs.writeFileSync(path.join(p.data, 'config.json'), JSON.stringify({ approveFromOffice: true }));
   r = await runChecks({ paths: p, appDir, port: 4317, probePort: free, env: {} });
   assert.equal(levelOf(r, 'Hooks'), 'warn', 'approvals on, but no hooks');
-  hooks.setHooks(p.claude, p.data, path.join(p.home, 'old-folder', 'agent-hq'), false);
+  hooks.setHooks(p.claude, p.data, path.join(p.home, 'old-folder', 'agent-office'), false);
   r = await runChecks({ paths: p, appDir, port: 4317, probePort: free, env: {} });
   assert.equal(levelOf(r, 'Hooks'), 'warn');
   assert.match(format(r), /another folder/);

@@ -1,4 +1,4 @@
-/* Agent HQ. System fonts only, so the page works fully offline. */
+/* Agent Office. System fonts only, so the page works fully offline. */
 :root{color-scheme:dark;--bg:#0b1433;--card:#131e47;--deep:#08102a;--line:#2a3872;--ink:#eef1fa;--mute:#9ea9cc;--blue:#3b4fd8;--teal:#4fc1c6;--red:#e8452c;
   --t-work:#7f96ff;--t-wait:#ff7a5c;--t-alert:#e05aa6;--t-done:#4fc1c6;--t-idle:#9ea9cc;--t-off:#6b769a;
   --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;

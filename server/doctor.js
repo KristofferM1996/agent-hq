@@ -1,5 +1,5 @@
 'use strict';
-// Self-check: everything Agent HQ depends on, in one report you can read or send for troubleshooting.
+// Self-check: everything Agent Office depends on, in one report you can read or send for troubleshooting.
 // The report never contains prompts, commands, file names or project names, and your user folder is shown as ~.
 const fs = require('fs');
 const os = require('os');
@@ -14,7 +14,7 @@ const { inspect } = require('./samples');
 const { DecisionLog } = require('./decisions');
 
 const NAMES = { 'claude-code': 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' };
-const ENV_HINT = { 'claude-code': 'CLAUDE_CONFIG_DIR', codex: 'CODEX_HOME', antigravity: 'AGENT_HQ_GEMINI_DIR' };
+const ENV_HINT = { 'claude-code': 'CLAUDE_CONFIG_DIR', codex: 'CODEX_HOME', antigravity: 'AGENT_OFFICE_GEMINI_DIR' };
 
 function redactor(home) {
   const variants = [...new Set([home, os.homedir()].filter(Boolean).flatMap(h => [h, h.replace(/\\/g, '/'), h.replace(/\//g, '\\')]))]
@@ -23,12 +23,12 @@ function redactor(home) {
 }
 const ago = (ms) => ms < 90e3 ? 'just now' : ms < 5400e3 ? Math.round(ms / 60e3) + ' min ago' : ms < 172800e3 ? Math.round(ms / 3600e3) + ' h ago' : Math.round(ms / 864e5) + ' days ago';
 
-// What is listening on the port: Agent HQ, something else, or nothing.
+// What is listening on the port: Agent Office, something else, or nothing.
 function probe(port) {
   return new Promise(resolve => {
     const req = http.get({ host: '127.0.0.1', port, path: '/health', headers: { Host: `localhost:${port}` }, timeout: 1500 }, res => {
       let body = ''; res.setEncoding('utf8'); res.on('data', d => { body += d; });
-      res.on('end', () => { let j = null; try { j = JSON.parse(body); } catch { } resolve(j && j.ok ? { state: 'agent-hq', version: j.version } : { state: 'other', status: res.statusCode }); });
+      res.on('end', () => { let j = null; try { j = JSON.parse(body); } catch { } resolve(j && j.ok ? { state: 'agent-office', version: j.version } : { state: 'other', status: res.statusCode }); });
     });
     req.on('timeout', () => { req.destroy(); resolve({ state: 'other', status: 'no answer' }); });
     req.on('error', e => resolve(e.code === 'ECONNREFUSED' ? { state: 'free' } : { state: 'other', status: e.code }));
@@ -41,13 +41,13 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
 
   /* system */
   const major = +process.versions.node.split('.')[0];
-  add(major >= 18 ? 'ok' : 'fail', 'System', `Agent HQ ${VERSION}, Node.js ${process.versions.node}${major >= 18 ? '' : ' (needs 18 or newer)'}, ${os.type()} ${os.release()} ${process.arch}`);
-  const overrides = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'AGENT_HQ_GEMINI_DIR', 'AGENT_HQ_DATA', 'AGENT_HQ_PORT'].filter(k => env[k]);
+  add(major >= 18 ? 'ok' : 'fail', 'System', `Agent Office ${VERSION}, Node.js ${process.versions.node}${major >= 18 ? '' : ' (needs 18 or newer)'}, ${os.type()} ${os.release()} ${process.arch}`);
+  const overrides = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'AGENT_OFFICE_GEMINI_DIR', 'AGENT_OFFICE_DATA', 'AGENT_OFFICE_PORT'].filter(k => env[k]);
   if (overrides.length) add('info', 'System', `Custom locations set: ${overrides.map(k => `${k}=${env[k]}`).join(', ')}`);
 
-  /* Agent HQ's own files */
-  const missing = ['hook.js', 'web/index.html', 'web/hq.css', 'web/vendor/three.min.js', 'server/app.js'].filter(f => !fs.existsSync(path.join(appDir, f)));
-  add(missing.length ? 'fail' : 'ok', 'Files', missing.length ? `Missing from ${appDir}: ${missing.join(', ')}. Unzip Agent HQ again.` : `Agent HQ folder: ${appDir}`);
+  /* Agent Office's own files */
+  const missing = ['hook.js', 'web/index.html', 'web/office.css', 'web/vendor/three.min.js', 'server/app.js'].filter(f => !fs.existsSync(path.join(appDir, f)));
+  add(missing.length ? 'fail' : 'ok', 'Files', missing.length ? `Missing from ${appDir}: ${missing.join(', ')}. Unzip Agent Office again.` : `Agent Office folder: ${appDir}`);
 
   /* data folder and settings */
   let cfg = employees.normalize(employees.DEFAULT_CONFIG);
@@ -61,7 +61,7 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
   if (!fs.existsSync(cfgFile)) add('info', 'Settings', 'No settings saved yet: the default team is used.');
   else {
     const raw = readJSON(cfgFile, undefined);
-    if (raw === undefined) add('fail', 'Settings', 'config.json is damaged. Agent HQ uses the defaults and does not overwrite it. Save in Agents or Settings to replace it.');
+    if (raw === undefined) add('fail', 'Settings', 'config.json is damaged. Agent Office uses the defaults and does not overwrite it. Save in Agents or Settings to replace it.');
     else {
       cfg = employees.normalize(raw);
       const errs = employees.validate(cfg);
@@ -76,9 +76,9 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
 
   /* port */
   const pr = await probePort(port);
-  if (pr.state === 'agent-hq') add('ok', 'Port', `Agent HQ ${pr.version} is running on port ${port}.`);
-  else if (pr.state === 'free') add('info', 'Port', `Port ${port} is free. Agent HQ is not running right now.`);
-  else add('fail', 'Port', `Another program is using port ${port} (${pr.status}). Close it, or start Agent HQ with --port and set AGENT_HQ_PORT for the hooks.`);
+  if (pr.state === 'agent-office') add('ok', 'Port', `Agent Office ${pr.version} is running on port ${port}.`);
+  else if (pr.state === 'free') add('info', 'Port', `Port ${port} is free. Agent Office is not running right now.`);
+  else add('fail', 'Port', `Another program is using port ${port} (${pr.status}). Close it, or start Agent Office with --port and set AGENT_OFFICE_PORT for the hooks.`);
 
   /* provider logs */
   const folders = sourceFolders(paths);
@@ -112,17 +112,17 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
   /* Claude Code hooks */
   const sf = hooks.settingsFile(paths.claude);
   let settingsOk = true;
-  try { hooks.readSettings(sf); } catch (e) { settingsOk = false; add('fail', 'Hooks', `Claude Code's settings.json can't be read (${e.message}). Agent HQ will not change it until it is valid JSON.`); }
+  try { hooks.readSettings(sf); } catch (e) { settingsOk = false; add('fail', 'Hooks', `Claude Code's settings.json can't be read (${e.message}). Agent Office will not change it until it is valid JSON.`); }
   if (settingsOk) {
     const st = hooks.installed(paths.claude, appDir), secret = readHookSecret(paths.data);
-    if (!st.installed) add(cfg.approveFromOffice ? 'warn' : 'info', 'Hooks', cfg.approveFromOffice ? 'Approve from your office is on, but the Claude Code hooks are not installed, so no request can reach Agent HQ. Run Setup.' : 'Claude Code hooks are not installed (optional: needed to see and answer permission requests).');
+    if (!st.installed) add(cfg.approveFromOffice ? 'warn' : 'info', 'Hooks', cfg.approveFromOffice ? 'Approve from your office is on, but the Claude Code hooks are not installed, so no request can reach Agent Office. Run Setup.' : 'Claude Code hooks are not installed (optional: needed to see and answer permission requests).');
     else if (!st.current) add('warn', 'Hooks', 'Claude Code hooks point to another folder or an older version. Run Setup again from this folder.', st.other.map(c => `Found: ${c}`));
-    else if (!secret) add('warn', 'Hooks', 'Hooks are installed, but the hook secret is missing. Start Agent HQ once, or run Setup again.');
+    else if (!secret) add('warn', 'Hooks', 'Hooks are installed, but the hook secret is missing. Start Agent Office once, or run Setup again.');
     else add('ok', 'Hooks', `Installed for ${['notification', 'stop', 'approvals'].filter(k => st[k]).join(', ')}, with the hook secret in place.`);
     try {
       const h = (readJSON(sf, {}) || {}).hooks || {};
       const others = (Array.isArray(h.PermissionRequest) ? h.PermissionRequest : []).flatMap(g => (g && g.hooks) || []).filter(x => !hooks.isOurHook(x, hooks.hookCommand(appDir))).length;
-      if (others) add('info', 'Hooks', `${others} other PermissionRequest hook(s) are also installed. If one answers first, Agent HQ's answer is not used.`);
+      if (others) add('info', 'Hooks', `${others} other PermissionRequest hook(s) are also installed. If one answers first, Agent Office's answer is not used.`);
     } catch { }
   }
 
@@ -143,7 +143,7 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
 
   /* Windows shortcuts */
   if (process.platform === 'win32') {
-    const desk = path.join(env.USERPROFILE || paths.home, 'Desktop', 'Agent HQ.lnk'), start = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Agent HQ.lnk');
+    const desk = path.join(env.USERPROFILE || paths.home, 'Desktop', 'Agent Office.lnk'), start = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Agent Office.lnk');
     add('info', 'Shortcuts', `Desktop shortcut ${fs.existsSync(desk) ? 'present' : 'not found (it may be on a OneDrive desktop)'}; start with Windows ${fs.existsSync(start) ? 'on' : 'off'}.`);
   }
 
@@ -153,12 +153,12 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
 
 function format(report) {
   const tag = { ok: '[ ok ]', warn: '[warn]', fail: '[FAIL]', info: '[info]' };
-  const lines = [`Agent HQ self-check, ${report.createdAt}`, 'Your user folder is shown as ~. No prompts, commands, file names or project names are included.', ''];
+  const lines = [`Agent Office self-check, ${report.createdAt}`, 'Your user folder is shown as ~. No prompts, commands, file names or project names are included.', ''];
   for (const c of report.checks) {
     lines.push(`${tag[c.level]} ${c.area.padEnd(11)} ${c.text}`);
     for (const d of c.details) lines.push(`${' '.repeat(19)}${d}`);
   }
-  lines.push('', report.problems || report.warnings ? `${report.problems} problem(s), ${report.warnings} warning(s).` : 'Everything Agent HQ needs is in place.');
+  lines.push('', report.problems || report.warnings ? `${report.problems} problem(s), ${report.warnings} warning(s).` : 'Everything Agent Office needs is in place.');
   return lines.join('\n') + '\n';
 }
 

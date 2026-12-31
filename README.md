@@ -1,8 +1,8 @@
-# Agent HQ
+# Agent Office
 
-[![Tests](https://github.com/KristofferM1996/agent-hq/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/agent-hq/actions/workflows/tests.yml)
+[![Tests](https://github.com/KristofferM1996/agent-office/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/agent-office/actions/workflows/tests.yml)
 
-When several AI coding agents work at the same time, each in its own window, it is hard to see which one is busy, which one has stopped and which one is waiting for an answer. Agent HQ puts them in one place: a 3D office in the browser, where each agent is a person who moves to the part of the room that matches what it is doing. An agent that needs you walks into your office, and the request appears in your queue.
+When several AI coding agents work at the same time, each in its own window, it is hard to see which one is busy, which one has stopped and which one is waiting for an answer. Agent Office puts them in one place: a 3D office in the browser, where each agent is a person who moves to the part of the room that matches what it is doing. An agent that needs you walks into your office, and the request appears in your queue.
 
 It works with Claude Code, Codex and Antigravity. It reads the session logs those tools already write on the PC. It never calls an AI model and sends nothing over the internet.
 
@@ -44,7 +44,7 @@ This is a personal project, built with AI coding agents.
 
 ## Install on Windows
 
-Double-click **Setup.cmd**. It asks before it installs or changes anything, and every choice defaults to the safe one. To remove Agent HQ, double-click **Uninstall Agent HQ.cmd**.
+Double-click **Setup.cmd**. It asks before it installs or changes anything, and every choice defaults to the safe one. To remove Agent Office, double-click **Uninstall Agent Office.cmd**.
 
 The [user guide](docs/USER_GUIDE.md) covers the first run, agents, approvals, privacy settings, the command line and troubleshooting.
 

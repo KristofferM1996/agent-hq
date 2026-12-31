@@ -1,4 +1,4 @@
-// Agent HQ live mode: follows the connector on this PC over server-sent events.
+// Agent Office live mode: follows the connector on this PC over server-sent events.
 // The connector does all reading, privacy filtering and approval checks; this page only shows and asks.
 let es=null;
 const seenEv=new Map();           // session key -> newest event time already in the activity stream
@@ -13,15 +13,15 @@ function connect(){
   es.onerror=()=>{online=false;sigConn='';refreshPeople();checkToken();};   // EventSource reconnects by itself
   es.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(err){return;}
     if(m.type==='state')applyState(m.state);
-    else if(m.type==='alert'&&!muteAlerts)notifyAttention(m.employeeId,String(m.title||'Someone needs you'),String(m.body||'Open Agent HQ to review it.'),m.id);
+    else if(m.type==='alert'&&!muteAlerts)notifyAttention(m.employeeId,String(m.title||'Someone needs you'),String(m.body||'Open Agent Office to review it.'),m.id);
   };
 }
 // The connector makes a new page token each time it starts. An old page reloads once to get the new one.
 async function checkToken(){
   try{const hr=await fetch('/health',{cache:'no-store'});if(!hr.ok)return;
-    const sr=await fetch('/api/state',{headers:{'X-Agent-HQ-Token':TOKEN},cache:'no-store'});
-    if(sr.status===403){const n=+(sessionStorage.getItem('agentHQ.reloads')||0);if(n<2){sessionStorage.setItem('agentHQ.reloads',String(n+1));location.reload();}}
-    else sessionStorage.removeItem('agentHQ.reloads');}catch(e){}
+    const sr=await fetch('/api/state',{headers:{'X-Agent-Office-Token':TOKEN},cache:'no-store'});
+    if(sr.status===403){const n=+(sessionStorage.getItem('agentOffice.reloads')||0);if(n<2){sessionStorage.setItem('agentOffice.reloads',String(n+1));location.reload();}}
+    else sessionStorage.removeItem('agentOffice.reloads');}catch(e){}
 }
 async function loadHistory(){const j=await api('GET','/api/history');if(j&&j.employees)HISTORY=j;sigDetail='';}
 function applyState(s){

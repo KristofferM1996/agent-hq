@@ -20,7 +20,7 @@ function tool(name, input) {
     case 'AskUserQuestion': return { kind: 'ask', raw, label: 'Has a question for you' };
     case 'TaskCreate': case 'TaskUpdate': case 'TaskList': case 'TaskGet': return { kind: 'plan', raw, label: 'Updating the task list' };
     case 'ToolSearch': case 'ListMcpResourcesTool': case 'ReadMcpResourceTool': return { kind: 'read', raw, label: 'Looking up tools' };
-    // Anything else is shown as general work, not as editing: Agent HQ can't tell what an unknown tool does.
+    // Anything else is shown as general work, not as editing: Agent Office can't tell what an unknown tool does.
     default: return { kind: 'think', raw, label: 'Using ' + clip(String(name).replace(/^mcp__/, '').replace(/__/g, ' '), 36) };
   }
 }

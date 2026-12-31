@@ -1,8 +1,8 @@
 'use strict';
-// Anonymised log samples, for checking Agent HQ's log readers against real files without seeing their content.
+// Anonymised log samples, for checking Agent Office's log readers against real files without seeing their content.
 // Every piece of free text, file name, folder, URL and command argument is replaced; only the structure that the
 // parsers rely on is kept (field names, event types, tool names, model names, flags, common command words, exit codes).
-// Sessions that Agent HQ treats as confidential or excluded are never included. The file is written locally only.
+// Sessions that Agent Office treats as confidential or excluded are never included. The file is written locally only.
 const fs = require('fs');
 const path = require('path');
 const employees = require('./employees');
@@ -46,7 +46,7 @@ function analyse(provider, lines, ctx = PARSERS[provider].newContext()) {
   return { stats, perLine, ctx };
 }
 
-// Read a session log and decide whether Agent HQ would show it, exactly as the connector does.
+// Read a session log and decide whether Agent Office would show it, exactly as the connector does.
 function inspect(d, cfg) {
   const { head, tail } = readLines(d.file);
   const parser = PARSERS[d.provider], ctx = parser.newContext();
@@ -138,8 +138,8 @@ function sanitizeLines(objects) { const st = newState(); return objects.map(o =>
 function exportSamples({ paths, config, perProvider = 3, maxLines = 300, now = Date.now(), version = '' }) {
   const cfg = employees.normalize(config);
   const found = discover(paths, { freshMs: 7 * 864e5, now }).sort((a, b) => b.mtime - a.mtime);
-  const out = { tool: 'Agent HQ', version, createdAt: new Date(now).toISOString(), platform: `${process.platform} ${process.arch}`,
-    note: 'Structure only. All prompts, replies, file and folder names, URLs, command arguments and IDs are replaced. Times are shifted to 1 January 2026. Sessions Agent HQ treats as confidential or excluded are left out.',
+  const out = { tool: 'Agent Office', version, createdAt: new Date(now).toISOString(), platform: `${process.platform} ${process.arch}`,
+    note: 'Structure only. All prompts, replies, file and folder names, URLs, command arguments and IDs are replaced. Times are shifted to 1 January 2026. Sessions Agent Office treats as confidential or excluded are left out.',
     providers: {}, skipped: { confidentialOrExcluded: 0 } };
   for (const p of Object.keys(PARSERS)) out.providers[p] = [];
   for (const d of found) {

@@ -1,14 +1,14 @@
 @echo off
-title Agent HQ setup
+title Agent Office setup
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 goto nonode
-node agent-hq.js --setup
+node agent-office.js --setup
 pause
 exit /b 0
 
 :nonode
-echo Agent HQ needs Node.js, a free program that runs it.
+echo Agent Office needs Node.js, a free program that runs it.
 where winget >nul 2>nul
 if errorlevel 1 goto manual
 choice /m "Install Node.js LTS now with winget"

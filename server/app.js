@@ -1,5 +1,5 @@
 'use strict';
-// Agent HQ application: watches session logs, keeps sessions and requests, serves the web app and API.
+// Agent Office application: watches session logs, keeps sessions and requests, serves the web app and API.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +17,7 @@ const { createGuard, secureHeaders, sameSecret } = require('./security');
 const { base } = require('./parsers/util');
 const PARSERS = { 'claude-code': require('./parsers/claude'), 'codex': require('./parsers/codex'), 'antigravity': require('./parsers/antigravity') };
 
-const STATIC_RE = /^\/(hq\.css|js\/[\w-]+\.js|vendor\/[\w.-]+\.(?:js|txt))$/;
+const STATIC_RE = /^\/(office\.css|js\/[\w-]+\.js|vendor\/[\w.-]+\.(?:js|txt))$/;
 const TYPES = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8' };
 
 function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3, approvalTtlMs = 100e3, catchUpBytes = 256 * 1024, log = () => { } }) {
@@ -205,14 +205,14 @@ function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3
     // Provider hooks: local programs, never browsers (browsers always send an Origin header on POST).
     if (req.method === 'POST' && p === '/api/hook/claude') {
       // Only hook.js: no browser Origin, our header, and the secret from the data folder.
-      if (req.headers.origin || req.headers['x-agent-hq'] !== '1' || !hookSecretOk(req.headers['x-agent-hq-secret'])) { res.writeHead(403); res.end(); return; }
+      if (req.headers.origin || req.headers['x-agent-office'] !== '1' || !hookSecretOk(req.headers['x-agent-office-secret'])) { res.writeHead(403); res.end(); return; }
       return readBody(req, o => (o ? hookEvent(o, res) : (res.writeHead(400), res.end())));
     }
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
       return fs.readFile(path.join(webDir, 'index.html'), 'utf8', (err, html) => {
         if (err) { res.writeHead(500); res.end('web/index.html is missing'); return; }
         secureHeaders(res, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' });
-        res.writeHead(200); res.end(html.replace('<meta name="agent-hq-token" content="">', `<meta name="agent-hq-token" content="${guard.token}">`));
+        res.writeHead(200); res.end(html.replace('<meta name="agent-office-token" content="">', `<meta name="agent-office-token" content="${guard.token}">`));
       });
     }
     if (req.method === 'GET' && STATIC_RE.test(p)) {
@@ -238,7 +238,7 @@ function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3
     if (req.method === 'GET' && p === '/api/history') return json(res, 200, history.today());
     if (req.method === 'GET' && p === '/api/doctor') {
       const { runChecks, format } = require('./doctor');
-      runChecks({ paths, appDir, port, probePort: async () => ({ state: 'agent-hq', version: VERSION }) })
+      runChecks({ paths, appDir, port, probePort: async () => ({ state: 'agent-office', version: VERSION }) })
         .then(r => json(res, 200, { ok: true, text: format(r), problems: r.problems, warnings: r.warnings }), e => json(res, 500, { ok: false, error: String(e.message) }));
       return;
     }
@@ -312,7 +312,7 @@ function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3
   }
   function stop(cb) {
     intervals.forEach(clearInterval);
-    approvals.closeAll('Agent HQ stopped.');
+    approvals.closeAll('Agent Office stopped.');
     history.save();
     for (const c of clients) c.end();
     server.close(cb);

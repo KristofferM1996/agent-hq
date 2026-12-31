@@ -1,4 +1,4 @@
-// Agent HQ 3D office: building, furniture, people, lighting and camera (three.js r147, bundled).
+// Agent Office 3D office: building, furniture, people, lighting and camera (three.js r147, bundled).
 const T3=window.THREE;
 let renderer=null;
 if(T3){try{renderer=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){renderer=null;}}
@@ -134,7 +134,7 @@ function art(o,u1,u2,y1,y2,draw){
 }
 art('L',4.08,4.92,1.05,2.35,(x,w,h)=>{x.fillStyle='#f4f5f7';x.fillRect(0,0,w,h);x.fillStyle='#24304d';x.fillRect(w*.12,h*.1,w*.76,h*.55);x.fillStyle='#3b4fd8';x.fillRect(w*.12,h*.68,w*.36,h*.2);x.fillStyle='#15171c';x.beginPath();x.arc(w*.68,h*.78,w*.14,0,7);x.fill();});
 art('L',7.4,9.55,2.12,2.82,(x,w,h)=>{x.fillStyle='#f4f5f7';x.fillRect(0,0,w,h);for(let i=0;i<9;i++){x.fillStyle=['#24304d','#3b4fd8','#15171c','#9aa3b5','#4fc1c6'][i%5];x.fillRect(w*.06+i*w*.098,h*(.25+((i*37)%30)/100),w*.07,h*.6);}});
-art('R',10.12,10.88,1.5,2.45,(x,w,h)=>{x.fillStyle='#0b1433';x.fillRect(0,0,w,h);const cx=w/2,cy=h*.4,R=w*.27;x.fillStyle='#eef1fa';x.beginPath();for(let k=0;k<8;k++){const ang=k*Math.PI/4-Math.PI/2,rr=k%2?R*.3:R;x.lineTo(cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr);}x.closePath();x.fill();x.fillStyle='#4fc1c6';x.fillRect(w*.3,h*.66,w*.4,3);x.fillStyle='#eef1fa';x.font='600 '+Math.round(w*.13)+'px "Segoe UI",system-ui,sans-serif';x.textAlign='center';x.fillText('HQ',cx,h*.84);});
+art('R',10.12,10.88,1.5,2.45,(x,w,h)=>{x.fillStyle='#0b1433';x.fillRect(0,0,w,h);const cx=w/2,cy=h*.4,R=w*.27;x.fillStyle='#eef1fa';x.beginPath();for(let k=0;k<8;k++){const ang=k*Math.PI/4-Math.PI/2,rr=k%2?R*.3:R;x.lineTo(cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr);}x.closePath();x.fill();x.fillStyle='#4fc1c6';x.fillRect(w*.3,h*.66,w*.4,3);x.fillStyle='#eef1fa';x.font='600 '+Math.round(w*.13)+'px "Segoe UI",system-ui,sans-serif';x.textAlign='center';x.fillText('Office',cx,h*.84);});
 
 /* ---- furniture ---- */
 const chairs=[];
@@ -461,7 +461,7 @@ function paintBoard(){
   const x=boardTex._x,w=boardTex._w,h=boardTex._h,planning=agents.some(a=>here(a,'plan'));
   x.fillStyle='#0b1433';x.fillRect(0,0,w,h);x.textAlign='left';
   const sx=52,sy=50,R=18;x.fillStyle='#eef1fa';x.beginPath();for(let k=0;k<8;k++){const ang=k*Math.PI/4-Math.PI/2,rr=k%2?R*.3:R;x.lineTo(sx+Math.cos(ang)*rr,sy+Math.sin(ang)*rr);}x.closePath();x.fill();
-  x.fillStyle='#eef1fa';x.font='700 30px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif';x.fillText(planning?'Plan':'Agent HQ',84,61);
+  x.fillStyle='#eef1fa';x.font='700 30px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif';x.fillText(planning?'Plan':'Agent Office',84,61);
   x.fillStyle='#4fc1c6';x.fillRect(34,80,56,4);
   if(planning){
     const steps=['Read the relevant code','Write the change','Run the tests','Summarise for review'],n=Math.floor((st*.7)%5);

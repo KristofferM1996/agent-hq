@@ -1,16 +1,17 @@
-// Claude Code hook for Agent HQ. It passes hook events to Agent HQ on this PC.
-// For a permission request it waits for the user's answer only if Agent HQ says it can answer
-// (approvals from the office turned on and Agent HQ open). Otherwise, and whenever Agent HQ isn't
+// Claude Code hook for Agent Office. It passes hook events to Agent Office on this PC.
+// For a permission request it waits for the user's answer only if Agent Office says it can answer
+// (approvals from the office turned on and Agent Office open). Otherwise, and whenever Agent Office isn't
 // running, it exits at once without answering, so Claude Code shows its normal prompt.
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const PORT = Number(process.env.AGENT_HQ_PORT) || 4317;
-// The secret that proves this request comes from Agent HQ's own hook (see server/config.js).
+const PORT = Number(process.env.AGENT_OFFICE_PORT) || 4317;
+// The secret that proves this request comes from Agent Office's own hook (see server/config.js).
 let SECRET = '';
-try { SECRET = fs.readFileSync(path.join(process.env.AGENT_HQ_DATA || path.join(os.homedir(), '.agent-hq'), 'hook-secret'), 'utf8').trim(); } catch { }
+const [NOW, BEFORE] = ['.agent-office', '.agent-hq'].map(d => path.join(os.homedir(), d));   // same choice as dataDir there
+try { SECRET = fs.readFileSync(path.join(process.env.AGENT_OFFICE_DATA || (!fs.existsSync(NOW) && fs.existsSync(BEFORE) ? BEFORE : NOW), 'hook-secret'), 'utf8').trim(); } catch { }
 let input = '';
 const quit = () => process.exit(0);
 let timer = setTimeout(quit, 2000);
@@ -23,7 +24,7 @@ process.stdin.on('end', () => {
   if (approval) { clearTimeout(timer); timer = setTimeout(quit, 110000); }
   const req = http.request({
     host: '127.0.0.1', port: PORT, path: '/api/hook/claude', method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': SECRET, Host: `127.0.0.1:${PORT}` },
+    headers: { 'Content-Type': 'application/json', 'X-Agent-Office': '1', 'X-Agent-Office-Secret': SECRET, Host: `127.0.0.1:${PORT}` },
     timeout: approval ? 105000 : 800
   }, res => {
     let out = '';

@@ -4,12 +4,12 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 
-function tmpdir(name = 'hq') { return fs.mkdtempSync(path.join(os.tmpdir(), `agent-hq-${name}-`)); }
+function tmpdir(name = 'hq') { return fs.mkdtempSync(path.join(os.tmpdir(), `agent-office-${name}-`)); }
 
 // Paths for an isolated, empty set of provider folders.
 function fakePaths() {
   const root = tmpdir('paths');
-  const p = { home: root, claude: path.join(root, '.claude'), codex: path.join(root, '.codex'), gemini: path.join(root, '.gemini'), data: path.join(root, '.agent-hq') };
+  const p = { home: root, claude: path.join(root, '.claude'), codex: path.join(root, '.codex'), gemini: path.join(root, '.gemini'), data: path.join(root, '.agent-office') };
   for (const d of [p.claude, p.codex, p.gemini, p.data]) fs.mkdirSync(d, { recursive: true });
   return p;
 }

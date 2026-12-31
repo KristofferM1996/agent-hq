@@ -1,4 +1,4 @@
-// Agent HQ interface: team roster, agent details, your queue, notifications, settings and the agent manager.
+// Agent Office interface: team roster, agent details, your queue, notifications, settings and the agent manager.
 // Everything shown here is built with h(), which sets text as text, never as HTML.
 const cv=$('cv'),room=$('room'),tags=$('tags'),bub=new Map();
 let muteAlerts=false,online=!LIVE;
@@ -59,7 +59,7 @@ function toast(title,body,onClick){
 }
 function desktopNote(title,body){
   if(!SET.desktop||!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return;
-  try{const n=new Notification(title,{body,tag:'agent-hq'});n.onclick=()=>{window.focus();n.close();};}catch(e){}
+  try{const n=new Notification(title,{body,tag:'agent-office'});n.onclick=()=>{window.focus();n.close();};}catch(e){}
 }
 // A request for the user. Text never includes the command, prompt, project or file names.
 function notifyAttention(empId,title,body,reqId){
@@ -68,7 +68,7 @@ function notifyAttention(empId,title,body,reqId){
 }
 function alertAsk(a){
   const q=DEMO_REQ.find(x=>x.employeeId===a.id&&isOpen(x));
-  notifyAttention(a.id,`${empLabel(a.emp)} needs your approval`,'Open Agent HQ to review it.',q&&q.id);
+  notifyAttention(a.id,`${empLabel(a.emp)} needs your approval`,'Open Agent Office to review it.',q&&q.id);
 }
 function alertDone(a){if(SET.doneChime)chime(true);}
 
@@ -139,14 +139,14 @@ function renderDetail(){
       row('Assignment',e.assignment||h('span',{class:'mute',text:'None set'})),
       row('Project',p?(p.project||'Unknown'):h('span',{class:'mute',text:'—'}),p&&p.cwd&&!priv?h('small',{class:'path',text:p.cwd}):null),
       row('Last activity',last?`${hm(last)} · ${ago(last)}`:h('span',{class:'mute',text:'None yet'})),
-      row('Outcomes',`${completions} completed · ${failures} failed`,h('small',{text:' seen in logs since Agent HQ started'}))),
+      row('Outcomes',`${completions} completed · ${failures} failed`,h('small',{text:' seen in logs since Agent Office started'}))),
     open.filter(isOpen).length?h('div',{class:'dreqs'},h('h4',{text:'Waiting for you'}),...open.filter(isOpen).map(q=>h('button',{class:'rq','data-k':'dq-'+q.id,onclick:()=>openRequest(q.id)},h('b',{text:q.label}),h('span',{text:`${q.providerName} · ${q.project||'unknown project'} · ${hm(q.createdAt)}`})))):null,
     h('h4',{text:`Sessions (${ss.length})`}),
     ss.length?h('ul',{class:'sess'},...ss.map(s=>{const stt=s.status||ST.sessionStatus(s,Date.now());return h('li',null,
       h('div',{class:'srow1'},h('b',{text:s.providerName+(s.appLabel&&s.appLabel!==s.providerName?' · '+s.appLabel:'')}),chip(stt)),
       h('div',{class:'srow2',text:[s.project||'unknown project',s.observedModel,s.ts?ago(s.ts):'',s.pending?s.pending+' open':''].filter(Boolean).join(' · ')}),
       h('div',{class:'srow2 mono',text:'Session '+shortId(s.sessionId),title:s.sessionId}),
-      LIVE?h('div',{class:'srow3'},h('button',{class:'sm','data-k':'ra-'+s.key,onclick:()=>openAssign(s)},'Reassign'),h('button',{class:'sm','data-k':'hx-'+s.key,onclick:()=>hideSession(s)},'Hide this session')):null);})):h('p',{class:'note',text:e.provider==='chatgpt'?'ChatGPT has no supported way to connect to Agent HQ yet, so this agent shows as disconnected. You can switch them to another tool in Agents.':LIVE?'No sessions are assigned to this agent yet. Assign one from Unassigned sessions, or add a project rule in Agents.':'No sessions.'}),
+      LIVE?h('div',{class:'srow3'},h('button',{class:'sm','data-k':'ra-'+s.key,onclick:()=>openAssign(s)},'Reassign'),h('button',{class:'sm','data-k':'hx-'+s.key,onclick:()=>hideSession(s)},'Hide this session')):null);})):h('p',{class:'note',text:e.provider==='chatgpt'?'ChatGPT has no supported way to connect to Agent Office yet, so this agent shows as disconnected. You can switch them to another tool in Agents.':LIVE?'No sessions are assigned to this agent yet. Assign one from Unassigned sessions, or add a project rule in Agents.':'No sessions.'}),
     h('h4',{text:'Recent files'}),
     priv?h('p',{class:'note',text:e.confidential?'Hidden: this agent is confidential.':'Hidden by privacy mode.'}):files.length?h('div',{class:'chips'},...files.map(f=>h('span',{title:`${f.op==='edit'?'Edited':'Read'} at ${hm(f.ts)}${f.proj?' in '+f.proj:''}`},h('em',{text:f.op==='edit'?'✎ ':''}),f.name))):h('p',{class:'note',text:'None yet.'}),
     h('h4',{text:'Estimated activity today'}),
@@ -177,8 +177,8 @@ function renderQueue(){
   for(const el of $('qlist').querySelectorAll('[data-exp]')){const left=Math.max(0,Math.round((pt(+el.dataset.exp)-now)/1000));el.textContent=left+'s left';}
   const sig=JSON.stringify([all.map(q=>[q.id,q.state,q.needsReveal,!!q.command,q.deliveredAt,q.confirmedAt,q.note,revealed.has(q.id)]),openReq,cf&&[cf.id,cf.decision],[...results.entries()],approvalsOn(),online,CONFIG.privacy.mode,shown.length]);
   if(sig===sigQueue||ptrDown)return;sigQueue=sig;
-  const intro=!LIVE?'Demo: approvals are simulated. In the live office, approving from here stays off until you turn it on in Settings.':approvalsOn()?(FRAMED?'Approving from the office is switched off while Agent HQ is inside another page.':'Approve from your office is on. Each decision needs two clicks, and the provider still asks in its own window if you do not answer in time.')
-    :'Approve from your office is off, so requests are answered in each provider\u2019s own window. Agent HQ lists them here so nothing is missed.';
+  const intro=!LIVE?'Demo: approvals are simulated. In the live office, approving from here stays off until you turn it on in Settings.':approvalsOn()?(FRAMED?'Approving from the office is switched off while Agent Office is inside another page.':'Approve from your office is on. Each decision needs two clicks, and the provider still asks in its own window if you do not answer in time.')
+    :'Approve from your office is off, so requests are answered in each provider\u2019s own window. Agent Office lists them here so nothing is missed.';
   keepFocus($('qlist'),()=>[
     h('p',{class:'note',text:intro}),
     n?null:h('p',{class:'empty',text:'Nothing needs you right now.'}),
@@ -214,7 +214,7 @@ function reqCard(q,cf){
   }
   if(q.state==='pending'&&q.answerable){
     const can=approvalsOn()&&!FRAMED&&online&&shown;
-    if(!can)body.push(h('p',{class:'note',text:!approvalsOn()?'Approve from your office is off. Answer in the provider\u2019s window.':FRAMED?'Decisions are disabled inside another page.':!online?'Not connected to the Agent HQ connector.':'Show the full request first.'}));
+    if(!can)body.push(h('p',{class:'note',text:!approvalsOn()?'Approve from your office is off. Answer in the provider\u2019s window.':FRAMED?'Decisions are disabled inside another page.':!online?'Not connected to the Agent Office connector.':'Show the full request first.'}));
     else if(cf&&cf.id===q.id)body.push(h('div',{class:'apr confirm'},
       h('p',{class:'warn',text:cf.decision==='allow'?`Allow ${q.providerName} to run this for ${e?empLabel(e):'this session'}?`:'Deny this request?'}),
       h('button',{class:cf.decision==='allow'?'ap':'dn','data-k':'cf-'+q.id,onclick:()=>decide(q,cf.decision)},cf.decision==='allow'?'Confirm approval':'Confirm denial'),
@@ -222,7 +222,7 @@ function reqCard(q,cf){
     else body.push(h('div',{class:'apr'},
       h('button',{class:'ap','data-k':'ap-'+q.id,onclick:()=>{confirmFor={id:q.id,decision:'allow',until:Date.now()+20000};sigQueue='';renderQueue();}},'Approve…'),
       h('button',{class:'dn','data-k':'dn-'+q.id,onclick:()=>{confirmFor={id:q.id,decision:'deny',until:Date.now()+20000};sigQueue='';renderQueue();}},'Deny…')));
-  }else if(q.state==='notified')body.push(h('p',{class:'note',text:`Answer this in ${q.providerName}\u2019s own window. Agent HQ can\u2019t answer it${q.kind==='approval'?' because Approve from your office was off or no Agent HQ window was open when it arrived':''}.`}));
+  }else if(q.state==='notified')body.push(h('p',{class:'note',text:`Answer this in ${q.providerName}\u2019s own window. Agent Office can\u2019t answer it${q.kind==='approval'?' because Approve from your office was off or no Agent Office window was open when it arrived':''}.`}));
   const outcome=q.state==='approved'||q.state==='denied'?`${q.state==='approved'?'Approved':'Denied'}. The provider received your decision at ${hms(q.deliveredAt||q.decidedAt)}.`+(q.confirmedAt?` The session continued at ${hms(q.confirmedAt)}.`:q.state==='approved'?' Waiting to see the session continue.':''):
     q.state==='expired'?`Expired. ${q.note||''}`:q.state==='failed'?`Delivery failed. ${q.note||''} The provider will ask in its own window.`:q.state==='answered-in-provider'?'Answered in the provider.':'';
   if(outcome)body.push(h('p',{class:'outcome t-'+(stateTone[q.state]||'off'),text:outcome}));
@@ -240,7 +240,7 @@ async function decide(q,decision){
   if(!LIVE){const a=byId(q.employeeId);const ok=a&&(decision==='allow'?approve(a):deny(a));results.set(q.id,{ok:!!ok,text:ok?'Delivered (demo).':'This request is no longer open.'});sigQueue='';renderQueue();return;}
   results.set(q.id,{ok:true,text:'Sending your decision…'});sigQueue='';renderQueue();
   const out=await api('POST','/api/decide',{id:q.id,sessionKey:q.sessionKey,commandHash:q.commandHash,decision});
-  const text=out.ok?`Delivered at ${hms(out.deliveredAt||Date.now()+SKEW)}.`:({expired:'Expired before your decision arrived. Answer it in the provider.',not_pending:`Not sent: the request is already ${out.state||'closed'}.`,session_mismatch:'Not sent: the request belongs to a different session.',command_mismatch:'Not sent: the command no longer matches what you reviewed.',delivery_failed:'Delivery failed. The provider will ask in its own window.',not_reviewed:'Show the full request before deciding.',origin:'Refused: the decision did not come from the Agent HQ page.',token:'Refused: this page is out of date. Reload it.',network:'Not sent: the connector did not answer.'}[out.error]||out.message||'Not sent.');
+  const text=out.ok?`Delivered at ${hms(out.deliveredAt||Date.now()+SKEW)}.`:({expired:'Expired before your decision arrived. Answer it in the provider.',not_pending:`Not sent: the request is already ${out.state||'closed'}.`,session_mismatch:'Not sent: the request belongs to a different session.',command_mismatch:'Not sent: the command no longer matches what you reviewed.',delivery_failed:'Delivery failed. The provider will ask in its own window.',not_reviewed:'Show the full request before deciding.',origin:'Refused: the decision did not come from the Agent Office page.',token:'Refused: this page is out of date. Reload it.',network:'Not sent: the connector did not answer.'}[out.error]||out.message||'Not sent.');
   results.set(q.id,{ok:!!out.ok,text});sigQueue='';renderQueue();
   if(out.ok){const a=byId(q.employeeId);if(a&&decision==='allow')me.nodUntil=st+1.4;}
 }
@@ -275,7 +275,7 @@ async function openDecisionLog(){
   let entries=DEMO_LOG,days=CONFIG.decisionLogDays,folder='';
   if(LIVE){const j=await api('GET','/api/decisions');if(!j.entries){body.replaceChildren(h('p',{class:'note',text:'The decision log could not be loaded.'}));return;}entries=j.entries;days=j.days;folder=j.folder;}
   body.replaceChildren(
-    h('p',{class:'note',text:`Every decision you make in Agent HQ, requests that expired without one, and approvals the session then acted on. Stored only on this PC${folder?' in '+folder:''}, kept for ${days} days. Commands from confidential sessions are never recorded.`+(LIVE?'':' Demo: entries are kept only while this page is open.')}),
+    h('p',{class:'note',text:`Every decision you make in Agent Office, requests that expired without one, and approvals the session then acted on. Stored only on this PC${folder?' in '+folder:''}, kept for ${days} days. Commands from confidential sessions are never recorded.`+(LIVE?'':' Demo: entries are kept only while this page is open.')}),
     entries.length?h('div',{class:'loglist'},...entries.map(logEntry)):h('p',{class:'empty',text:'No decisions yet.'}));
 }
 
@@ -285,7 +285,7 @@ async function runDoctor(){
   const j=await api('GET','/api/doctor');
   if(!j.ok){body.replaceChildren(h('p',{class:'note',text:'The self-check could not run: '+(j.error||'no answer from the connector')}));return;}
   body.replaceChildren(h('p',{class:'note',text:'Your user folder is shown as ~. The report has no prompts, commands, file names or project names, so you can send it for troubleshooting.'}),h('pre',{class:'args docrep',id:'doc-text',tabindex:'0'},j.text));
-  $('doc-note').textContent=j.problems||j.warnings?`${j.problems} problem(s), ${j.warnings} warning(s)`:'Everything Agent HQ needs is in place.';
+  $('doc-note').textContent=j.problems||j.warnings?`${j.problems} problem(s), ${j.warnings} warning(s)`:'Everything Agent Office needs is in place.';
 }
 async function exportSamples(btn){
   btn.disabled=true;const j=await api('POST','/api/export-samples',{});btn.disabled=false;
@@ -300,7 +300,7 @@ function renderUnassigned(){
   const sig=JSON.stringify([list.map(s=>[s.key,s.project,s.ts&&Math.floor(s.ts/30000),s.label]),assignFor&&assignFor.key,CONFIG.employees.map(e=>e.id+e.name)]);
   if(sig===sigUn||ptrDown)return;sigUn=sig;
   keepFocus($('ulist'),()=>[
-    h('p',{class:'note',text:'Agent HQ never guesses who a session belongs to. Assign each session, or a whole project, to an agent. Sessions stay here until you do.'}),
+    h('p',{class:'note',text:'Agent Office never guesses who a session belongs to. Assign each session, or a whole project, to an agent. Sessions stay here until you do.'}),
     list.length?null:h('p',{class:'empty',text:'No unassigned sessions.'}),
     ...list.map(s=>h('div',{class:'un'},
       h('div',{class:'unhead'},h('b',{text:s.providerName+(s.appLabel&&s.appLabel!==s.providerName?' · '+s.appLabel:'')}),h('span',{text:s.project||'unknown project'}),chip(s.status||'unknown')),
@@ -342,13 +342,13 @@ async function hideSession(s){
 let sigConn='';
 function renderConn(){
   const box=$('conn');
-  if(!LIVE){box.replaceChildren(h('span',{class:'pill'},h('i',{class:'dot demo'}),'Demo: simulated activity. Run the Agent HQ connector on your PC for live data.'));return;}
+  if(!LIVE){box.replaceChildren(h('span',{class:'pill'},h('i',{class:'dot demo'}),'Demo: simulated activity. Run the Agent Office connector on your PC for live data.'));return;}
   const src=STATE?STATE.sources:{},hk=STATE?STATE.hooks:null;
   const sig=JSON.stringify([online,src,hk,Math.floor(Date.now()/30000)]);if(sig===sigConn)return;sigConn=sig;
   const item=(name,ok,text)=>h('span',{class:'pill',title:text},h('i',{class:'dot '+(ok===true?'ok':ok===false?'no':'')}),h('b',{text:name}),h('span',{text}));
   const row=(p,name)=>{const s=src[p];if(!s)return item(name,null,'Unknown');return item(name,s.found,s.found?(s.sessions?`${s.sessions} session${s.sessions>1?'s':''}`:'Logs found')+(s.last?' · '+ago(s.last):''):'No logs found');};
   box.replaceChildren(
-    item('Connector',online,online?'Connected on this PC':'Not connected. Is the Agent HQ window still open?'),
+    item('Connector',online,online?'Connected on this PC':'Not connected. Is the Agent Office window still open?'),
     row('claude-code','Claude Code'),row('codex','Codex'),row('antigravity','Antigravity'),
     item('ChatGPT',null,'Not connected: no supported local interface'),
     hk?item('Claude Code hooks',hk.installed?(hk.current?true:false):null,hk.installed?(hk.current?'Installed':'Set up for another folder or an older version. Run Setup again.'):'Not installed (optional)'):null);
@@ -388,7 +388,7 @@ function overlay(){
 /* ---------- saving the organisation config ---------- */
 function applyConfig(c){
   const n=ORG.normalize(c);CONFIG=n;
-  if(!LIVE){try{localStorage.setItem('agentHQ.demoConfig.v1',JSON.stringify(n));}catch(e){}}
+  if(!LIVE){try{localStorage.setItem('agentOffice.demoConfig.v1',JSON.stringify(n));}catch(e){}}
   syncAgents();refreshPeople();sigRoster=sigDetail=sigQueue=sigUn='';updateRoster();renderDetail();renderQueue();renderUnassigned();if(typeof paintSign==='function')paintSign();
 }
 async function saveConfig(next){
@@ -400,7 +400,7 @@ async function saveConfig(next){
   return out;
 }
 async function api(method,url,body){
-  try{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-Agent-HQ-Token':TOKEN},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});
+  try{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-Agent-Office-Token':TOKEN},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});
     const j=await r.json().catch(()=>({ok:false,error:'bad_reply'}));return j;}catch(e){return{ok:false,error:'network'};}
 }
 
@@ -451,7 +451,7 @@ function renderMgr(){
       e.founder?h('p',{class:'note',text:'This is you, in the corner office.'}):
         h('div',{class:'danger'},h('button',{class:'sm ghost','data-k':'m-del',onclick:ev=>{const b=ev.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=`Click again to remove ${e.id}`;setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remove agent';}},5000);return;}
           EDIT.employees.splice(EDIT.employees.indexOf(e),1);EDIT.assignments=EDIT.assignments.filter(r=>r.employeeId!==e.id);mgrSel=null;renderMgr();}},'Remove agent'),
-          h('small',{class:'note',text:' Removes them from Agent HQ only. Their sessions become unassigned.'})));
+          h('small',{class:'note',text:' Removes them from Agent Office only. Their sessions become unassigned.'})));
   }
   $('mgr-body').replaceChildren(list,form);
   // keep rule agent IDs in step when the ID field changes
@@ -464,7 +464,7 @@ function refreshMgrErrors(errs){
 }
 async function saveMgr(){
   const out=await saveConfig(EDIT);
-  if(out.ok){$('dlg-emp').close();toast('Agents saved',LIVE?'Saved to the Agent HQ connector on this PC.':'Saved in this browser (demo).');}
+  if(out.ok){$('dlg-emp').close();toast('Agents saved',LIVE?'Saved to the Agent Office connector on this PC.':'Saved in this browser (demo).');}
   else $('mgr-errs').replaceChildren(...(out.errors||[out.message||'Could not save.']).map(t=>h('li',{text:t})));
 }
 
@@ -496,25 +496,25 @@ function openSettings(){
       cfgChk(SEDIT.privacy,'mode','Privacy mode','Hide prompts, commands, file names and folders everywhere. Requests stay hidden until you choose to show one.'),
       cfgChk(SEDIT.privacy,'hideProjects','Hide project names'),
       area('include','Only include these projects','One per line. Leave empty to include everything. Folder names or paths, * as wildcard.'),
-      area('exclude','Never include these projects','Agent HQ ignores these sessions completely.'),
+      area('exclude','Never include these projects','Agent Office ignores these sessions completely.'),
       area('confidential','Treat these projects as confidential','Shown in the office, but without prompts, commands, files or folders. Use this for quarantined research.'),
       excl.length?h('div',null,h('h4',{text:'Hidden sessions'}),...excl.map(k=>h('div',{class:'rule'},h('span',{class:'mono',text:k}),h('button',{class:'sm',onclick:ev=>{excl.splice(excl.indexOf(k),1);ev.currentTarget.parentNode.remove();}},'Show again')))):null),
-    h('section',null,h('h3',{text:'History'}),field('Keep activity history for (days)',ret,'History is stored only on this PC, in the Agent HQ data folder.'),del,
+    h('section',null,h('h3',{text:'History'}),field('Keep activity history for (days)',ret,'History is stored only on this PC, in the Agent Office data folder.'),del,
       field('Keep the decision log for (days)',dret,'A record of your approvals and denials, on this PC only. Default 90 days.'),ddel),
     h('section',null,h('h3',{text:'Approvals'}),
-      LIVE?cfgChk(SEDIT,'approveFromOffice','Approve from your office','Off by default. When on, Claude Code waits up to 100 seconds for your decision in Agent HQ, then asks in its own window as usual.',approveGuard)
+      LIVE?cfgChk(SEDIT,'approveFromOffice','Approve from your office','Off by default. When on, Claude Code waits up to 100 seconds for your decision in Agent Office, then asks in its own window as usual.',approveGuard)
         :h('p',{class:'note',text:'In the demo, approvals are simulated. In the live office, this setting lets you answer Claude Code requests from here.'}),
       LIVE?h('label',{class:'chk',id:'ap-ackrow',hidden:!!SEDIT.approveFromOffice},h('input',{type:'checkbox',id:'ap-ack'}),h('span',null,'I understand that approving here lets the agent run the exact command shown, on my PC.')):null,
-      h('p',{class:'note',text:'Agent HQ never approves anything by itself. Every decision needs two clicks, is tied to one session and one exact command, and can only be used once.'})),
+      h('p',{class:'note',text:'Agent Office never approves anything by itself. Every decision needs two clicks, is tied to one session and one exact command, and can only be used once.'})),
     h('section',null,h('h3',{text:'Troubleshooting'}),
       LIVE?[h('div',{class:'srow3'},h('button',{class:'sm',onclick:runDoctor},'Run self-check'),h('button',{class:'sm',onclick:ev=>exportSamples(ev.currentTarget)},'Save anonymised log samples')),
-        h('p',{class:'note',text:'The self-check looks at everything Agent HQ needs. Log samples keep only the structure of recent logs (no text, names, folders or command arguments), skip confidential and excluded sessions, and are saved in the diagnostics folder next to Agent HQ. Nothing is sent anywhere.'})]
-        :h('p',{class:'note',text:'Available in the live office. You can also double-click Check Agent HQ.cmd.'})));
+        h('p',{class:'note',text:'The self-check looks at everything Agent Office needs. Log samples keep only the structure of recent logs (no text, names, folders or command arguments), skip confidential and excluded sessions, and are saved in the diagnostics folder next to Agent Office. Nothing is sent anywhere.'})]
+        :h('p',{class:'note',text:'Available in the live office. You can also double-click Check Agent Office.cmd.'})));
   $('set-errs').replaceChildren();$('dlg-set').showModal();
 }
 async function saveSettings(){
   const out=await saveConfig(SEDIT);
-  if(out.ok){$('dlg-set').close();toast('Settings saved',LIVE?'Saved to the Agent HQ connector on this PC.':'Saved in this browser (demo).');}
+  if(out.ok){$('dlg-set').close();toast('Settings saved',LIVE?'Saved to the Agent Office connector on this PC.':'Saved in this browser (demo).');}
   else $('set-errs').replaceChildren(...(out.errors||[out.message||'Could not save.']).map(t=>h('li',{text:t})));
 }
 function applyLow(){if(!renderer)return;renderer.setPixelRatio(SET.lowPower?1:Math.min(2,window.devicePixelRatio||1));sun.castShadow=!SET.lowPower;fit();}

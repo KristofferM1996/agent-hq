@@ -1,4 +1,4 @@
-// Team model for Agent HQ, shared by the browser and the Node connector.
+// Team model for Agent Office, shared by the browser and the Node connector.
 // Agent registry: permanent identities, separate from providers, models and sessions.
 // Sessions are linked to agents only by explicit assignment rules (a session, or a project).
 // A rule that names only a provider is rejected: identity is never guessed from the AI provider.

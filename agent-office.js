@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Agent HQ: a local 3D view of what your AI coding agents are doing.
+// Agent Office: a local 3D view of what your AI coding agents are doing.
 // It reads session logs that Claude Code, Codex and Antigravity already write on this PC.
 // It never calls an AI model and never sends session data off this PC.
 'use strict';
@@ -15,28 +15,28 @@ const { DecisionLog } = require('./server/decisions');
 
 const args = process.argv.slice(2);
 const arg = name => { const i = args.indexOf(name); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : null; };
-const PORT = Number(arg('--port')) || Number(process.env.AGENT_HQ_PORT) || DEFAULT_PORT;
+const PORT = Number(arg('--port')) || Number(process.env.AGENT_OFFICE_PORT) || DEFAULT_PORT;
 const P = getPaths();
 const DIR = __dirname;
 
-const HELP = `Agent HQ ${VERSION}
+const HELP = `Agent Office ${VERSION}
 
-  node agent-hq.js                  Start Agent HQ (http://localhost:${PORT})
-  node agent-hq.js --open           Start and open it in your browser
-  node agent-hq.js --setup          Guided setup (asks before changing anything)
-  node agent-hq.js --install-hooks  Add Agent HQ's hooks to Claude Code (backs up settings first)
-  node agent-hq.js --remove-hooks   Remove Agent HQ's hooks from Claude Code (backs up settings first)
-  node agent-hq.js --list-backups   List backups of Claude Code settings
-  node agent-hq.js --restore-settings [latest|file]  Restore Claude Code settings from a backup
-  node agent-hq.js --delete-history Delete all saved activity history
-  node agent-hq.js --delete-decisions  Delete the decision log
-  node agent-hq.js --doctor [--save] Check everything Agent HQ needs; --save writes the report to diagnostics\
-  node agent-hq.js --export-samples Save anonymised log samples to diagnostics\ (structure only, for troubleshooting)
-  node agent-hq.js --uninstall      Remove hooks and shortcuts
+  node agent-office.js                  Start Agent Office (http://localhost:${PORT})
+  node agent-office.js --open           Start and open it in your browser
+  node agent-office.js --setup          Guided setup (asks before changing anything)
+  node agent-office.js --install-hooks  Add Agent Office's hooks to Claude Code (backs up settings first)
+  node agent-office.js --remove-hooks   Remove Agent Office's hooks from Claude Code (backs up settings first)
+  node agent-office.js --list-backups   List backups of Claude Code settings
+  node agent-office.js --restore-settings [latest|file]  Restore Claude Code settings from a backup
+  node agent-office.js --delete-history Delete all saved activity history
+  node agent-office.js --delete-decisions  Delete the decision log
+  node agent-office.js --doctor [--save] Check everything Agent Office needs; --save writes the report to diagnostics\
+  node agent-office.js --export-samples Save anonymised log samples to diagnostics\ (structure only, for troubleshooting)
+  node agent-office.js --uninstall      Remove hooks and shortcuts
   Options: --port <number>, --no-browser
 `;
 
-// Reports for troubleshooting go to the diagnostics folder next to Agent HQ, where they are easy to find.
+// Reports for troubleshooting go to the diagnostics folder next to Agent Office, where they are easy to find.
 function saveDiagnostic(name, ext, text) {
   const dir = path.join(DIR, 'diagnostics');
   fs.mkdirSync(dir, { recursive: true });
@@ -49,9 +49,9 @@ function installHooks(remove) {
   try {
     if (!remove) ensureHookSecret(P.data);
     const b = hooks.setHooks(P.claude, P.data, DIR, remove);
-    console.log(remove ? 'Removed Agent HQ hooks from Claude Code.' : 'Added Agent HQ hooks to Claude Code. Restart open Claude Code sessions to use them.');
+    console.log(remove ? 'Removed Agent Office hooks from Claude Code.' : 'Added Agent Office hooks to Claude Code. Restart open Claude Code sessions to use them.');
     console.log(`Backup of the previous settings: ${b}`);
-    console.log('To undo: node agent-hq.js --restore-settings latest');
+    console.log('To undo: node agent-office.js --restore-settings latest');
     return true;
   } catch (e) { console.log(`Claude Code settings were not changed: ${e.message}`); return false; }
 }
@@ -66,14 +66,14 @@ async function setup() {
     const a = value.trim().toLowerCase();
     return a ? a.startsWith('y') : def;
   };
-  console.log(`\nAgent HQ setup (version ${VERSION})\nNothing is changed unless you answer yes.\n`);
-  console.log('1. Claude Code hooks let Agent HQ show when Claude Code needs you, and, only if you turn it on');
-  console.log('   in Agent HQ, let you answer permission requests from your office. Your settings are backed up first.');
+  console.log(`\nAgent Office setup (version ${VERSION})\nNothing is changed unless you answer yes.\n`);
+  console.log('1. Claude Code hooks let Agent Office show when Claude Code needs you, and, only if you turn it on');
+  console.log('   in Agent Office, let you answer permission requests from your office. Your settings are backed up first.');
   if (await ask('   Add the hooks to Claude Code?', false)) installHooks(false);
-  if (await ask('2. Put an "Agent HQ" shortcut on your desktop?', true)) console.log('   Desktop shortcut ' + shortcuts.create('Desktop', DIR, '--open', false));
-  if (await ask('3. Start Agent HQ in the background when Windows starts?', false)) console.log('   Start with Windows: ' + shortcuts.create('Startup', DIR, '', true));
+  if (await ask('2. Put an "Agent Office" shortcut on your desktop?', true)) console.log('   Desktop shortcut ' + shortcuts.create('Desktop', DIR, '--open', false));
+  if (await ask('3. Start Agent Office in the background when Windows starts?', false)) console.log('   Start with Windows: ' + shortcuts.create('Startup', DIR, '', true));
   rl.close();
-  console.log('\nSetup finished. Starting Agent HQ.\n');
+  console.log('\nSetup finished. Starting Agent Office.\n');
 }
 
 function openBrowser() {
@@ -124,7 +124,7 @@ async function main() {
   }
   if (arg('--uninstall')) {
     if (hooks.installed(P.claude, DIR).installed) installHooks(true);
-    console.log(`Removed ${shortcuts.removeOwn(DIR)} shortcut(s) to this copy of Agent HQ.`);
+    console.log(`Removed ${shortcuts.removeOwn(DIR)} shortcut(s) to this copy of Agent Office.`);
     console.log('Your data folder is ' + P.data + ' (delete it to remove history and settings).');
     return;
   }
@@ -134,16 +134,16 @@ async function main() {
   const stamp = () => new Date().toTimeString().slice(0, 8);
   const app = createApp({ paths: P, port: PORT, appDir: DIR, log: m => console.log(`${stamp()}  ${m}`) });
   app.server.on('error', e => {
-    if (e.code === 'EADDRINUSE') { console.log(`Agent HQ is already running at http://localhost:${PORT}`); if (arg('--open') || arg('--setup')) openBrowser(); process.exit(0); }
+    if (e.code === 'EADDRINUSE') { console.log(`Agent Office is already running at http://localhost:${PORT}`); if (arg('--open') || arg('--setup')) openBrowser(); process.exit(0); }
     throw e;
   });
   app.start(() => {
-    console.log(`Agent HQ ${VERSION} is running at http://localhost:${PORT}`);
+    console.log(`Agent Office ${VERSION} is running at http://localhost:${PORT}`);
     console.log(`Claude Code logs:  ${path.join(P.claude, 'projects')}`);
     console.log(`Codex logs:        ${path.join(P.codex, 'sessions')}`);
     console.log(`Antigravity logs:  ${P.gemini}`);
     console.log(`Settings and history: ${P.data}`);
-    console.log('Leave this window open while you use Agent HQ. Press Ctrl+C to stop.\n');
+    console.log('Leave this window open while you use Agent Office. Press Ctrl+C to stop.\n');
     if (arg('--open') || arg('--setup')) openBrowser();
   });
   const quit = () => app.stop(() => process.exit(0));

@@ -38,10 +38,10 @@ async function boot() {
   const app = createApp({ paths, port, appDir, approvalTtlMs: 300 });
   await new Promise(r => app.start(r));
   const t = app.guard.token, origin = `http://localhost:${port}`;
-  const api = (method, p, body) => request(port, { method, path: p, body, headers: { 'X-Agent-HQ-Token': t, Origin: origin } });
+  const api = (method, p, body) => request(port, { method, path: p, body, headers: { 'X-Agent-Office-Token': t, Origin: origin } });
   const sse = http.get({ host: '127.0.0.1', port, path: `/api/events?t=${t}`, headers: { Host: `localhost:${port}` } }); sse.on('error', () => { });
   await wait(100);
-  const hook = body => request(port, { method: 'POST', path: '/api/hook/claude', body, headers: { 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': app.hookSecret } });
+  const hook = body => request(port, { method: 'POST', path: '/api/hook/claude', body, headers: { 'X-Agent-Office': '1', 'X-Agent-Office-Secret': app.hookSecret } });
   const cfg = (await api('GET', '/api/state')).json.config;
   await api('PUT', '/api/config', { config: { ...cfg, approveFromOffice: true, assignments: [{ employeeId: 'claude-code', sessionId: 'A', provider: '', project: '' }, { employeeId: 'chatgpt', sessionId: 'C', provider: '', project: '' }] } });
   return { app, paths, api, hook, done: () => new Promise(r => { sse.destroy(); app.stop(r); }) };

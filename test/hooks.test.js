@@ -6,8 +6,8 @@ const path = require('path');
 const hooks = require('../server/hooks');
 const { tmpdir } = require('./helpers');
 
-const env = () => { const root = tmpdir('hooks'); const claude = path.join(root, '.claude'), data = path.join(root, '.agent-hq'); fs.mkdirSync(claude, { recursive: true }); return { claude, data, file: path.join(claude, 'settings.json') }; };
-const APP = path.join('C:', 'Users', 'me', 'agent-hq');
+const env = () => { const root = tmpdir('hooks'); const claude = path.join(root, '.claude'), data = path.join(root, '.agent-office'); fs.mkdirSync(claude, { recursive: true }); return { claude, data, file: path.join(claude, 'settings.json') }; };
+const APP = path.join('C:', 'Users', 'me', 'agent-office');
 
 test('installing keeps existing settings and hooks, adds ours once, and backs up the original', () => {
   const e = env();
@@ -34,13 +34,13 @@ test('removing takes out only our hooks', () => {
   assert.deepEqual(JSON.parse(fs.readFileSync(e.file, 'utf8')), { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }] }] } });
 });
 
-test('old Agent Office hooks are recognised and replaced', () => {
+test('old Agent HQ hooks are recognised and replaced', () => {
   const e = env();
-  fs.writeFileSync(e.file, JSON.stringify({ hooks: { Notification: [{ hooks: [{ type: 'command', command: 'node "C:/Users/me/agent-office/hook.js"' }] }] } }));
+  fs.writeFileSync(e.file, JSON.stringify({ hooks: { Notification: [{ hooks: [{ type: 'command', command: 'node "C:/Users/me/agent-hq/hook.js"' }] }] } }));
   hooks.setHooks(e.claude, e.data, APP, false);
   const cfg = JSON.parse(fs.readFileSync(e.file, 'utf8'));
   assert.equal(cfg.hooks.Notification.length, 1);
-  assert.match(cfg.hooks.Notification[0].hooks[0].command, /agent-hq/);
+  assert.match(cfg.hooks.Notification[0].hooks[0].command, /agent-office/);
 });
 
 test('restore brings back the exact original bytes, and can be undone', () => {
@@ -93,9 +93,9 @@ test('"latest" is the newest backup, even when several are made in the same seco
   assert.equal(fs.readFileSync(e.file, 'utf8'), '{"v":2}');
 });
 
-test('hook status notices hooks that point to another folder (moved folder or old Agent Office)', () => {
+test('hook status notices hooks that point to another folder (moved folder or old Agent HQ)', () => {
   const e = env();
-  hooks.setHooks(e.claude, e.data, path.join('C:', 'Old', 'agent-hq'), false);
+  hooks.setHooks(e.claude, e.data, path.join('C:', 'Old', 'agent-office'), false);
   const st = hooks.installed(e.claude, APP);
   assert.equal(st.installed, true);
   assert.equal(st.current, false, 'not this folder');

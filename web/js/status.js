@@ -1,4 +1,4 @@
-// Agent HQ status taxonomy, shared by the browser and the Node connector.
+// Agent Office status taxonomy, shared by the browser and the Node connector.
 // Statuses are inferred from session logs and hooks. They describe observed activity, not productivity.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();

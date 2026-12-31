@@ -1,4 +1,4 @@
-// Agent HQ simulation: the office grid, movement, and what each agent is doing.
+// Agent Office simulation: the office grid, movement, and what each agent is doing.
 // People are agents with permanent identities. Providers and sessions are attributes, never identities.
 const W=12,D=12;
 const B=Array.from({length:W},()=>Array(D).fill(false));

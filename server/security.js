@@ -1,5 +1,5 @@
 'use strict';
-// Local security for the Agent HQ server.
+// Local security for the Agent Office server.
 // - Only requests addressed to localhost on our port are served (blocks DNS rebinding).
 // - Browser requests that change anything must come from our own page (Origin check) and carry the page token.
 // - The page can't be framed by other sites (clickjacking) and can only load its own files.
@@ -15,7 +15,7 @@ function createGuard(port, token = crypto.randomBytes(24).toString('hex')) {
     // Browsers always send Origin on POST/PUT/DELETE. A missing or foreign Origin is refused.
     originOk: req => origins.has(String(req.headers.origin || '').toLowerCase()),
     tokenOk: (req, url) => {
-      const t = String(req.headers['x-agent-hq-token'] || (url && url.searchParams.get('t')) || '');
+      const t = String(req.headers['x-agent-office-token'] || (url && url.searchParams.get('t')) || '');
       const b = Buffer.from(t);
       return b.length === tokenBuf.length && crypto.timingSafeEqual(b, tokenBuf);
     }

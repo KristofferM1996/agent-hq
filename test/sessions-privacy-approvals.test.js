@@ -90,7 +90,7 @@ test('decisions are bound to the request, its session and the exact command, and
   assert.equal(approvals.decide({ id: r.id, sessionKey: a.key, commandHash: r.commandHash, decision: 'maybe' }).code, 400);
   const ok = approvals.decide({ id: r.id, sessionKey: a.key, commandHash: r.commandHash, decision: 'deny' });
   assert.equal(ok.code, 200); assert.equal(ok.body.state, 'denied');
-  assert.deepEqual(JSON.parse(res.body), { decision: { behavior: 'deny', message: 'Denied by the user in Agent HQ.' } });
+  assert.deepEqual(JSON.parse(res.body), { decision: { behavior: 'deny', message: 'Denied by the user in Agent Office.' } });
   assert.equal(approvals.decide({ id: r.id, sessionKey: a.key, commandHash: r.commandHash, decision: 'allow' }).body.error, 'not_pending');
 });
 

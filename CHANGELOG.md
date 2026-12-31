@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 · Agent Office
+
+Agent HQ is called **Agent Office** again, as it was in 1.1. The start file, the environment variables (`AGENT_OFFICE_*`) and the data folder (`.agent-office`) have new names. An existing `.agent-hq` folder is still used if it is the only one, and hooks and shortcuts from Agent HQ are recognised. Run Setup again after upgrading, so the hooks point to the new folder.
+
 ## 2.2.1
 
 - Uninstalling one copy of Agent HQ no longer removes the shortcuts of another copy on the same PC. It used to match them by name only.

@@ -1,5 +1,5 @@
 @echo off
-title Agent HQ
+title Agent Office
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -7,5 +7,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node agent-hq.js --open
+node agent-office.js --open
 pause

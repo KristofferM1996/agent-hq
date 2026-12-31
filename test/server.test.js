@@ -13,12 +13,12 @@ async function boot(opts = {}) {
   const app = createApp({ paths, port, appDir, approvalTtlMs: opts.ttl || 60e3, ...opts });
   await new Promise(r => app.start(r));
   const t = app.guard.token, origin = `http://localhost:${port}`;
-  const api = (method, p, body, headers = {}) => request(port, { method, path: p, body, headers: { 'X-Agent-HQ-Token': t, Origin: origin, ...headers } });
+  const api = (method, p, body, headers = {}) => request(port, { method, path: p, body, headers: { 'X-Agent-Office-Token': t, Origin: origin, ...headers } });
   // Keep an event-stream client connected, as the open office page would be.
   const sse = http.get({ host: '127.0.0.1', port, path: `/api/events?t=${t}`, headers: { Host: `localhost:${port}` } });
   sse.on('error', () => { });
   await new Promise(r => setTimeout(r, 100));
-  const hook = body => request(port, { method: 'POST', path: '/api/hook/claude', body, headers: { 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': app.hookSecret } });
+  const hook = body => request(port, { method: 'POST', path: '/api/hook/claude', body, headers: { 'X-Agent-Office': '1', 'X-Agent-Office-Secret': app.hookSecret } });
   const done = () => new Promise(r => { sse.destroy(); app.stop(r); });
   return { app, paths, port, api, hook, done };
 }
@@ -38,8 +38,8 @@ test('security headers, host check, token and origin checks', async () => {
     assert.equal((await s.api('GET', '/api/state')).status, 200);
     assert.equal((await s.api('PUT', '/api/config', { config: {} }, { Origin: 'https://evil.example' })).status, 403, 'foreign origin');
     assert.equal((await s.api('PUT', '/api/config', { config: {} }, { Origin: '' })).status, 403, 'missing origin');
-    assert.equal((await request(s.port, { method: 'POST', path: '/api/hook/claude', body: {}, headers: { 'X-Agent-HQ': '1', Origin: `http://localhost:${s.port}` } })).status, 403, 'browsers cannot post hook events');
-    assert.equal((await request(s.port, { path: '/js/../../agent-hq.js' })).status, 404, 'no path traversal');
+    assert.equal((await request(s.port, { method: 'POST', path: '/api/hook/claude', body: {}, headers: { 'X-Agent-Office': '1', Origin: `http://localhost:${s.port}` } })).status, 403, 'browsers cannot post hook events');
+    assert.equal((await request(s.port, { path: '/js/../../agent-office.js' })).status, 404, 'no path traversal');
   } finally { await s.done(); }
 });
 
@@ -195,17 +195,17 @@ test('hook events need the secret from the data folder; the real hook.js sends i
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o077, 0, 'only the owner can read it');
     const body = { session_id: 'S', hook_event_name: 'Stop' };
     const post = headers => request(s.port, { method: 'POST', path: '/api/hook/claude', body, headers });
-    assert.equal((await post({ 'X-Agent-HQ': '1' })).status, 403, 'no secret');
-    assert.equal((await post({ 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': 'f'.repeat(64) })).status, 403, 'wrong secret');
-    assert.equal((await post({ 'X-Agent-HQ-Secret': s.app.hookSecret })).status, 403, 'missing X-Agent-HQ header');
-    assert.equal((await post({ 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': s.app.hookSecret })).status, 204, 'right secret');
+    assert.equal((await post({ 'X-Agent-Office': '1' })).status, 403, 'no secret');
+    assert.equal((await post({ 'X-Agent-Office': '1', 'X-Agent-Office-Secret': 'f'.repeat(64) })).status, 403, 'wrong secret');
+    assert.equal((await post({ 'X-Agent-Office-Secret': s.app.hookSecret })).status, 403, 'missing X-Agent-Office header');
+    assert.equal((await post({ 'X-Agent-Office': '1', 'X-Agent-Office-Secret': s.app.hookSecret })).status, 204, 'right secret');
     // Setup can replace the secret while the connector runs: the new one is picked up.
     const fresh = 'a'.repeat(64);
     fs.writeFileSync(file, fresh + '\n');
-    assert.equal((await post({ 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': fresh })).status, 204, 'replaced secret is read again');
+    assert.equal((await post({ 'X-Agent-Office': '1', 'X-Agent-Office-Secret': fresh })).status, 204, 'replaced secret is read again');
     // The real hook script, as Claude Code runs it.
     const { spawnSync } = require('child_process');
-    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'hook.js')], { input: JSON.stringify({ session_id: 'H', cwd: '/c/hq', hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash' }), env: { ...process.env, AGENT_HQ_PORT: String(s.port), AGENT_HQ_DATA: s.paths.data }, timeout: 5000 });
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'hook.js')], { input: JSON.stringify({ session_id: 'H', cwd: '/c/hq', hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash' }), env: { ...process.env, AGENT_OFFICE_PORT: String(s.port), AGENT_OFFICE_DATA: s.paths.data }, timeout: 5000 });
     assert.equal(r.status, 0);
     await wait(100);
     const st = (await s.api('GET', '/api/state')).json;

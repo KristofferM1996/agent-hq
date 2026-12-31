@@ -1,5 +1,5 @@
-// Browser smoke test for Agent HQ: the demo page, and the live page against a real connector with sample logs.
-// Needs Playwright with Chromium (not a dependency of Agent HQ itself). Run: npm run test:ui [-- --shots docs/screenshots]
+// Browser smoke test for Agent Office: the demo page, and the live page against a real connector with sample logs.
+// Needs Playwright with Chromium (not a dependency of Agent Office itself). Run: npm run test:ui [-- --shots docs/screenshots]
 // It uses temporary folders only and never touches your real Claude Code, Codex or Antigravity files.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -90,14 +90,15 @@ async function demo(browser) {
   await wait(300);
   await page.waitForSelector('[data-k="card-codex"]:has-text("Mira")', { timeout: 5000 }).catch(() => { });
   ok((await page.textContent('[data-k="card-codex"]')).includes('Mira'), 'demo: renaming an agent updates the office without code changes');
+  const teamSize = n => page.waitForFunction(k => document.querySelectorAll('#roster .card').length === k, n, { timeout: 15000 }).catch(() => { });   // the check below reports it
   await page.click('#b-emp'); await page.click('[data-k="m-add"]');
   await page.fill('[data-k="f-role"]', 'Data Analyst');
-  await page.click('#mgr-save'); await wait(500);
+  await page.click('#mgr-save'); await teamSize(5);
   ok((await page.$$('#roster .card')).length === 5, 'demo: a new agent gets the free desk and appears in the office');
   await page.click('#b-emp'); await page.click('[data-k="mi-employee-5"]');
   // two clicks to remove; on a slow machine the first can lapse (5 seconds), so try again until employee-5 is gone
   for (let i = 0; i < 3 && await page.$('[data-k="mi-employee-5"]'); i++) { await page.click('[data-k="m-del"]'); await page.click('[data-k="m-del"]'); }
-  await page.click('#mgr-save'); await wait(500);
+  await page.click('#mgr-save'); await teamSize(4);
   ok((await page.$$('#roster .card')).length === 4, 'demo: removing an agent takes them out of the office');
   await page.evaluate(() => localStorage.clear());
   ok(errs.length === 0, 'demo: no errors and no requests to other sites' + (errs.length ? '\n        ' + errs.join('\n        ') : ''));
@@ -144,8 +145,8 @@ function req(port, { method = 'GET', p, body, headers = {} }) {
   });
 }
 async function live(browser) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-hq-smoke-'));
-  const paths = { home: root, claude: path.join(root, '.claude'), codex: path.join(root, '.codex'), gemini: path.join(root, '.gemini'), data: path.join(root, '.agent-hq') };
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-office-smoke-'));
+  const paths = { home: root, claude: path.join(root, '.claude'), codex: path.join(root, '.codex'), gemini: path.join(root, '.gemini'), data: path.join(root, '.agent-office') };
   for (const d of Object.values(paths)) fs.mkdirSync(d, { recursive: true });
   const { A } = sampleLogs(paths);
   const cfg = JSON.parse(JSON.stringify(require(path.join(ROOT, 'server/employees.js')).DEFAULT_CONFIG));
@@ -188,7 +189,7 @@ async function live(browser) {
     const cmd = 'git push origin feature/rate-limit \\\n  --force-with-lease   # two spaces, a backslash and a newline';
     // the real hook script, as Claude Code would run it
     const hookReply = new Promise(resolve => {
-      const ch = spawn(process.execPath, [path.join(ROOT, 'hook.js')], { env: { ...process.env, AGENT_HQ_PORT: String(port), AGENT_HQ_DATA: paths.data } });
+      const ch = spawn(process.execPath, [path.join(ROOT, 'hook.js')], { env: { ...process.env, AGENT_OFFICE_PORT: String(port), AGENT_OFFICE_DATA: paths.data } });
       let out = ''; ch.stdout.on('data', d => { out += d; }); ch.on('close', code => resolve({ code, out }));
       ch.stdin.end(JSON.stringify({ session_id: SID.api, cwd: A, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: cmd, description: 'Push the branch' } }));
     });
@@ -223,15 +224,15 @@ async function live(browser) {
     await shot(page, 'decision-log.png');
     await page.keyboard.press('Escape');
     // a second decision on the same request is refused by the connector
-    const st = await req(port, { p: '/api/state', headers: { 'X-Agent-HQ-Token': app.guard.token } });
+    const st = await req(port, { p: '/api/state', headers: { 'X-Agent-Office-Token': app.guard.token } });
     const r0 = st.json.requests[0];
-    const again = await req(port, { method: 'POST', p: '/api/decide', headers: { 'X-Agent-HQ-Token': app.guard.token, Origin: `http://localhost:${port}` }, body: { id: r0.id, sessionKey: r0.sessionKey, commandHash: r0.commandHash, decision: 'allow' } });
+    const again = await req(port, { method: 'POST', p: '/api/decide', headers: { 'X-Agent-Office-Token': app.guard.token, Origin: `http://localhost:${port}` }, body: { id: r0.id, sessionKey: r0.sessionKey, commandHash: r0.commandHash, decision: 'allow' } });
     ok(again.status === 409, 'live: a decision can only be used once');
     // privacy mode hides prompts and commands, and a request must be shown before deciding
     await page.click('#b-set');
     await page.click('#set-body label.chk:has-text("Privacy mode")');
     await page.click('#set-save'); await wait(800);
-    const hook2 = req(port, { method: 'POST', p: '/api/hook/claude', headers: { 'X-Agent-HQ': '1', 'X-Agent-HQ-Secret': app.hookSecret }, body: { session_id: SID.api, cwd: A, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'npm publish' } } });
+    const hook2 = req(port, { method: 'POST', p: '/api/hook/claude', headers: { 'X-Agent-Office': '1', 'X-Agent-Office-Secret': app.hookSecret }, body: { session_id: SID.api, cwd: A, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'npm publish' } } });
     await page.waitForSelector('#qlist .req.open', { timeout: 5000 });
     await page.click('#qlist .req.open .qhead');
     ok(!(await page.textContent('#qlist')).includes('npm publish'), 'live: in privacy mode the command stays hidden until you choose to show it');
@@ -247,7 +248,7 @@ async function live(browser) {
     await page.click('#set-body button:has-text("Run self-check")');
     await page.waitForSelector('#doc-text', { timeout: 15000 });
     const rep = await page.textContent('#doc-text');
-    ok(/Agent HQ self-check/.test(rep) && /Claude Code\s+3 session/.test(rep), 'live: the self-check runs from Settings and sees the three Claude Code sessions');
+    ok(/Agent Office self-check/.test(rep) && /Claude Code\s+3 session/.test(rep), 'live: the self-check runs from Settings and sees the three Claude Code sessions');
     ok(!/private.reply|demo-api|rate-limit|C:\\code/i.test(rep) && !rep.includes(root), 'live: the self-check report has no project names, file names or private paths');
     await shot(page, 'self-check.png');
     await page.click('#dlg-doc footer button[data-close]');

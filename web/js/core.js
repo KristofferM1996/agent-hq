@@ -1,4 +1,4 @@
-// Agent HQ core: helpers, preferences, organisation config and shared state.
+// Agent Office core: helpers, preferences, organisation config and shared state.
 const $=id=>document.getElementById(id);
 const r=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(r(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const sh=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1):v*k)));return'#'+(1<<24|f(n>>16)<<16|f(n>>8&255)<<8|f(n&255)).toString(16).slice(1);};
@@ -6,17 +6,17 @@ let seed=11;const srnd=()=>(seed=seed*16807%2147483647)/2147483647;
 // Safe DOM building: text is always set as text, never as HTML.
 function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='style')e.style.cssText=v;else e.setAttribute(k,v===true?'':v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)));}return e;}
 
-// Live mode: the Agent HQ connector on this PC serves the page. Otherwise it's the demo.
+// Live mode: the Agent Office connector on this PC serves the page. Otherwise it's the demo.
 const LIVE=location.protocol==='http:'&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const TOKEN=(document.querySelector('meta[name="agent-hq-token"]')||{}).content||'';
+const TOKEN=(document.querySelector('meta[name="agent-office-token"]')||{}).content||'';
 const ORG=window.HQOrg,ST=window.HQStatus;
 // Desk positions: R = back-right wall, L = back-left wall, then the distance along it. Shown as desks 1 to 5.
 const SLOTS=[['R',3],['R',6],['L',2],['L',5],['L',10]];
 
 // Preferences for this browser only.
 const SET={sound:true,doneChime:false,desktop:false,names:true,lowPower:false};
-try{Object.assign(SET,JSON.parse(localStorage.getItem('agentHQ.prefs.v1')||'{}'));}catch(e){}
-const savePrefs=()=>{try{localStorage.setItem('agentHQ.prefs.v1',JSON.stringify(SET));}catch(e){}};
+try{Object.assign(SET,JSON.parse(localStorage.getItem('agentOffice.prefs.v1')||'{}'));}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('agentOffice.prefs.v1',JSON.stringify(SET));}catch(e){}};
 
 // Organisation config: from the connector in live mode, saved in this browser in the demo.
 const DEMO_SAMPLE={
@@ -27,7 +27,7 @@ const DEMO_SAMPLE={
 };
 function demoDefaults(){const c=ORG.normalize(ORG.DEFAULT_CONFIG);for(const e of c.employees)Object.assign(e,DEMO_SAMPLE[e.id]||{});return c;}
 let CONFIG=LIVE?ORG.normalize(ORG.DEFAULT_CONFIG):demoDefaults();
-if(!LIVE){try{const saved=JSON.parse(localStorage.getItem('agentHQ.demoConfig.v1')||'null');if(saved){const c=ORG.normalize(saved);if(!ORG.validate(c).length)CONFIG=c;}}catch(e){}}
+if(!LIVE){try{const saved=JSON.parse(localStorage.getItem('agentOffice.demoConfig.v1')||'null');if(saved){const c=ORG.normalize(saved);if(!ORG.validate(c).length)CONFIG=c;}}catch(e){}}
 let STATE=null;            // last full state from the connector (live mode)
 const stats={done:0,runs:0,fails:0};
 let st=0,sel=null,speed=1,bubbles=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;

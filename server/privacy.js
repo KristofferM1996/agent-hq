@@ -35,7 +35,7 @@ function notificationText(employee, request) {
   const who = employee ? displayName(employee) : 'An unassigned session';
   return {
     title: request.answerable ? `${who} needs your approval` : `${who} needs your attention`,
-    body: 'Open Agent HQ to review it.'
+    body: 'Open Agent Office to review it.'
   };
 }
 

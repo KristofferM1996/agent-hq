@@ -1,4 +1,4 @@
-// Agent HQ start-up and the frame loop.
+// Agent Office start-up and the frame loop.
 function place(a,act){a.act=act;a.left=act.d;a.approved=false;release(a);const sp=a.spot=claim(a,act.k);a.target=sp;a.mq=[];a.x=sp.p[0];a.y=sp.p[1];a.hd=FA[sp.f];
   if(sp.seat){a.seatSpot=sp;a.lastSeat=sp;a.sitAmt=1;}else{a.seatSpot=null;a.sitAmt=0;}noteAct(a,act.k,act.label);demoSession(a,act);}
 // The demo opens with something happening in each part of the office.
@@ -21,7 +21,7 @@ function frame(now){
   if(now-lastUI>250){
     refreshPeople();if(LIVE)for(const a of main())drive(a);
     updateRoster();renderDetail();renderQueue();renderUnassigned();renderConn();trackTL();
-    const n=openReqs().length,tt=(n?'('+n+') ':'')+'Agent HQ';if(document.title!==tt)document.title=tt;
+    const n=openReqs().length,tt=(n?'('+n+') ':'')+'Agent Office';if(document.title!==tt)document.title=tt;
     lastUI=now;
   }
   if(!LIVE&&!paused&&now-lastBg>9000/speed){demoBackground();lastBg=now;}

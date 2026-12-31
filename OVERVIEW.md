@@ -1,19 +1,19 @@
-# Agent HQ: overview
+# Agent Office: overview
 
-How Agent HQ works, its security model, what has been verified and what hasn't.
+How Agent Office works, its security model, what has been verified and what hasn't.
 
 ## How to look at it
 
 - **Without installing:** open `web/index.html` from the folder. It runs a demo with simulated activity and no server.
 - **Live:** follow [the user guide](docs/USER_GUIDE.md) on a Windows PC with Claude Code, Codex or Antigravity installed.
 - **Tests:** `npm test` (67 unit and server tests) and `npm run test:ui` (38 browser checks, needs Playwright).
-- **Self-check:** `node agent-hq.js --doctor` prints what Agent HQ finds on the PC, with nothing private in it.
+- **Self-check:** `node agent-office.js --doctor` prints what Agent Office finds on the PC, with nothing private in it.
 
 ## How it works
 
 ```
  Claude Code ── session logs ─┐
- Codex ──────── session logs ─┼─► connector (Node.js, 127.0.0.1:4317) ──► browser page (3D HQ)
+ Codex ──────── session logs ─┼─► connector (Node.js, 127.0.0.1:4317) ──► browser page (3D office)
  Antigravity ── transcripts ──┘        ▲      │ server-sent events          │
  Claude Code hooks ── hook.js ─────────┘      │◄── decisions, settings ─────┘  (token + Origin)
 ```
@@ -35,20 +35,20 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 |---|---|
 | Host check | Requests must name `localhost` or `127.0.0.1` with the right port, which blocks DNS rebinding. |
 | Page token | A random token is created at each start and placed in the served page. Every `/api/*` call needs it, compared in constant time. |
-| Origin check | Every change (decide, reveal, settings, assign, exclude, delete history) must come from the Agent HQ page's own origin. |
-| Hook endpoint | Needs the `X-Agent-HQ` header and a per-install secret, compared in constant time, and must not carry an `Origin`. Web pages can't post to it, and other programs can't send fake hook events unless they can read the user's Agent HQ data folder. |
-| Hook secret | 32 random bytes in `%USERPROFILE%\.agent-hq\hook-secret`, created at install or first start (owner-only permissions where the system supports them). The connector re-reads it if Setup replaces it. It doesn't protect against malware already running as the user's Windows account. |
+| Origin check | Every change (decide, reveal, settings, assign, exclude, delete history) must come from the Agent Office page's own origin. |
+| Hook endpoint | Needs the `X-Agent-Office` header and a per-install secret, compared in constant time, and must not carry an `Origin`. Web pages can't post to it, and other programs can't send fake hook events unless they can read the user's Agent Office data folder. |
+| Hook secret | 32 random bytes in `%USERPROFILE%\.agent-office\hook-secret`, created at install or first start (owner-only permissions where the system supports them). The connector re-reads it if Setup replaces it. It doesn't protect against malware already running as the user's Windows account. |
 | Anti-framing | `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. The page also refuses to decide when it detects it is inside a frame. |
 | Content Security Policy | `default-src 'self'`, no inline scripts, no external scripts, fonts or connections. |
 | Off by default | Approve from your office is off until the user turns it on and ticks an acknowledgement. Hook installation is opt-in and defaults to No. |
 | Explicit decisions | Two clicks: Approve… then Confirm. The confirmation lapses after 20 seconds. Nothing is approved automatically. |
 | Binding | A decision must name the request ID, its session key and the command hash. A mismatch is refused (409) and nothing is sent. |
 | Single use and expiry | A request can be decided once. After 100 seconds it expires, and Claude Code falls back to its own prompt. |
-| Decision log | Every decision made in Agent HQ (with result), every request that expired unanswered, and every approval the session then acted on is appended to a local log, kept 90 days by default. Confidential sessions are logged by command hash only. |
+| Decision log | Every decision made in Agent Office (with result), every request that expired unanswered, and every approval the session then acted on is appended to a local log, kept 90 days by default. Confidential sessions are logged by command hash only. |
 | Delivery confirmation | The UI shows delivered, failed (the provider stopped waiting), expired, denied, answered in the provider, and "session continued" once the log shows progress. |
 | Review before deciding | In privacy mode or for confidential sessions, the command isn't sent to the browser until the user clicks Show full request, and the connector refuses a decision before that. |
 | Exact command | The command is stored and shown byte for byte, never shortened or normalised. A browser test checks a multiline command with a trailing backslash and repeated spaces. |
-| Fallback | Whenever Agent HQ can't answer (approvals off, no page open, connector down, timeout), the hook returns nothing and Claude Code shows its normal prompt. |
+| Fallback | Whenever Agent Office can't answer (approvals off, no page open, connector down, timeout), the hook returns nothing and Claude Code shows its normal prompt. |
 
 ### Provider settings
 
@@ -70,7 +70,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 
 | Path | Purpose |
 |---|---|
-| `agent-hq.js` | Command line: start, setup, hooks, backups, restore, history deletion, uninstall |
+| `agent-office.js` | Command line: start, setup, hooks, backups, restore, history deletion, uninstall |
 | `hook.js` | Claude Code hook. Always exits 0; prints a decision only when the connector delivers one |
 | `server/app.js` | HTTP API, event stream, log following, views with privacy applied |
 | `server/approvals.js` | Approval queue: binding, expiry, delivery, confirmation |
@@ -84,7 +84,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 | `server/hooks.js` | Hook install and removal, backups, restore |
 | `server/history.js` | Estimated activity timeline, retention, deletion |
 | `server/discovery.js`, `tailer.js`, `parsers/` | Finding and reading logs |
-| `web/index.html`, `hq.css`, `js/*.js` | The page: `core` (state), `sim` (movement), `ui` (panels), `scene` (3D), `live` (connector), `main` (loop) |
+| `web/index.html`, `office.css`, `js/*.js` | The page: `core` (state), `sim` (movement), `ui` (panels), `scene` (3D), `live` (connector), `main` (loop) |
 | `web/js/org.js`, `status.js` | Shared agent rules and statuses (browser and Node) |
 | `web/vendor/` | three.js r147 and two add-ons (MIT licence included) |
 | `test/` | `node:test` suites |
@@ -137,9 +137,9 @@ First in a Linux container with Node 22 and headless Chromium. The automated tes
 
 ## Known limitations
 
-- **ChatGPT** has no supported local interface: the web app and desktop app run in OpenAI's cloud and write nothing Agent HQ may read. Reading the ChatGPT page with a browser extension would be page scraping, which this project excludes. It stays "Not connected".
+- **ChatGPT** has no supported local interface: the web app and desktop app run in OpenAI's cloud and write nothing Agent Office may read. Reading the ChatGPT page with a browser extension would be page scraping, which this project excludes. It stays "Not connected".
 - **Cloud agents** (Codex cloud tasks, Antigravity remote agents) write nothing locally and aren't shown.
-- **Codex approvals** aren't written to its session log, so Agent HQ can't see or answer them. Antigravity has no supported external approval interface either.
+- **Codex approvals** aren't written to its session log, so Agent Office can't see or answer them. Antigravity has no supported external approval interface either.
 - **Five desks** in the current layout. More agents can be configured, but only five are shown in the office.
-- **Session details are in memory.** After a restart, Agent HQ catches up from the last 256 KB of each recent log; open requests from before the restart are gone (the provider's own prompt still works).
+- **Session details are in memory.** After a restart, Agent Office catches up from the last 256 KB of each recent log; open requests from before the restart are gone (the provider's own prompt still works).
 - **Inferred, not measured:** statuses and the timeline come from log timestamps. They don't measure productivity.

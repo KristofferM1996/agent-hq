@@ -5,9 +5,15 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '2.2.1';
+const VERSION = '2.3.0';
 const DEFAULT_PORT = 4317;
 const { PROVIDERS } = require('../web/js/org.js');
+
+// The program was called Agent HQ until 2.3. Its data folder is still used if it is the only one there.
+function dataDir(home) {
+  const now = path.join(home, '.agent-office'), before = path.join(home, '.agent-hq');
+  return !fs.existsSync(now) && fs.existsSync(before) ? before : now;
+}
 
 function paths(env = process.env) {
   const home = os.homedir();
@@ -15,8 +21,8 @@ function paths(env = process.env) {
     home,
     claude: env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'),
     codex: env.CODEX_HOME || path.join(home, '.codex'),
-    gemini: env.AGENT_HQ_GEMINI_DIR || path.join(home, '.gemini'),
-    data: env.AGENT_HQ_DATA || path.join(home, '.agent-hq')
+    gemini: env.AGENT_OFFICE_GEMINI_DIR || path.join(home, '.gemini'),
+    data: env.AGENT_OFFICE_DATA || dataDir(home)
   };
 }
 
@@ -40,7 +46,7 @@ function writeTextAtomic(file, text) {
 }
 
 // A random secret known only to hook.js and the connector, so other programs can't post fake hook events.
-// It lives in the Agent HQ data folder, readable by your Windows account only (on Windows the user profile is private).
+// It lives in the Agent Office data folder, readable by your Windows account only (on Windows the user profile is private).
 const SECRET_RE = /^[0-9a-f]{64}$/;
 function hookSecretFile(dataDir) { return path.join(dataDir, 'hook-secret'); }
 function readHookSecret(dataDir) {
@@ -57,4 +63,4 @@ function ensureHookSecret(dataDir) {
   return s;
 }
 
-module.exports = { VERSION, DEFAULT_PORT, PROVIDERS, paths, readJSON, writeJSONAtomic, writeTextAtomic, hookSecretFile, readHookSecret, ensureHookSecret };
+module.exports = { VERSION, DEFAULT_PORT, PROVIDERS, paths, dataDir, readJSON, writeJSONAtomic, writeTextAtomic, hookSecretFile, readHookSecret, ensureHookSecret };

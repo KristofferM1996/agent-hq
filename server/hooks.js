@@ -9,7 +9,7 @@ const { writeTextAtomic } = require('./config');
 const EVENTS = ['Notification', 'Stop', 'PermissionRequest'];
 
 function hookCommand(dir) { return `node "${path.join(dir, 'hook.js').replace(/\\/g, '/')}"`; }
-// Recognises hooks from Agent HQ and from its predecessor, Agent Office.
+// Recognises hooks from Agent Office and from its predecessor, Agent HQ.
 function isOurHook(h, cmd) { return !!h && typeof h.command === 'string' && /hook\.js/.test(h.command) && (h.command === cmd || /agent[- _]?(hq|office)/i.test(h.command)); }
 
 function settingsFile(claudeDir) { return path.join(claudeDir, 'settings.json'); }
@@ -69,13 +69,13 @@ function installed(claudeDir, dir) {
     const { cfg } = readSettings(settingsFile(claudeDir)), h = cfg.hooks || {}, cmd = hookCommand(dir);
     const ours = ev => (Array.isArray(h[ev]) ? h[ev] : []).flatMap(g => (g && Array.isArray(g.hooks) ? g.hooks : []).filter(x => isOurHook(x, cmd)));
     const all = EVENTS.flatMap(ours);
-    // current: every Agent HQ hook runs this folder's hook.js. Otherwise the folder moved or old Agent Office hooks remain.
+    // current: every Agent Office hook runs this folder's hook.js. Otherwise the folder moved or old Agent HQ hooks remain.
     return { notification: ours('Notification').length > 0, stop: ours('Stop').length > 0, approvals: ours('PermissionRequest').length > 0,
       installed: all.length > 0, current: all.length > 0 && all.every(x => x.command === cmd), other: [...new Set(all.filter(x => x.command !== cmd).map(x => x.command))] };
   } catch { return { notification: false, stop: false, approvals: false, installed: false, current: false, other: [], error: 'settings.json could not be read' }; }
 }
 
-// Add (or remove) Agent HQ's hooks. Other hooks are kept as they are. Returns the backup path.
+// Add (or remove) Agent Office's hooks. Other hooks are kept as they are. Returns the backup path.
 function setHooks(claudeDir, dataDir, dir, remove) {
   const file = settingsFile(claudeDir);
   const { cfg } = readSettings(file);                             // validates before anything is written

@@ -1,5 +1,5 @@
 'use strict';
-// Decision log: a local, append-only record of what the user decided in Agent HQ and what happened next.
+// Decision log: a local, append-only record of what the user decided in Agent Office and what happened next.
 // One JSON object per line in <data>/decisions/decisions-YYYY-MM.jsonl. Nothing leaves this PC.
 // Requests from confidential sessions are logged without the command, its arguments, folder or project;
 // the command hash still identifies exactly what was decided.

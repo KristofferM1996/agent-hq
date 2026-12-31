@@ -1,6 +1,6 @@
 'use strict';
 // Your queue of requests that need attention.
-// - "pending": Claude Code is waiting for an answer from Agent HQ (only when approvals from the office are on)
+// - "pending": Claude Code is waiting for an answer from Agent Office (only when approvals from the office are on)
 // - "notified": the agent needs attention, but the answer is given in the provider's own window
 // Final states: approved, denied (delivered to the provider's hook), expired, failed, answered-in-provider.
 // Every decision must name the request, its session and a hash of the exact command, and is accepted once.
@@ -87,7 +87,7 @@ class ApprovalQueue extends EventEmitter {
       return { code: 502, body: { ok: false, error: 'delivery_failed', state: 'failed', message: req.note } };
     }
     try {
-      const out = decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: 'Denied by the user in Agent HQ.' };
+      const out = decision === 'allow' ? { behavior: 'allow' } : { behavior: 'deny', message: 'Denied by the user in Agent Office.' };
       w.res.writeHead(200, { 'Content-Type': 'application/json' });
       w.res.end(JSON.stringify({ decision: out }));
       req.deliveredAt = this.clock();
