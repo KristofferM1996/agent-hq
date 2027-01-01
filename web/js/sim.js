@@ -257,7 +257,7 @@ function demoClose(a,state,note){
 function demoExpire(a){demoClose(a,'expired','No answer in time. The provider asked in its own window instead.');a.approved=true;a.left=.5;log(a,'request expired',a.act.label);}
 function approve(a){
   if(!a.act||a.act.k!=='ask'||a.approved)return false;
-  a.approved=true;a.left=.9;me.nodUntil=st+1.4;demoClose(a,'approved','Delivered to the provider (demo).');log(a,'approved by you',a.act.label);return true;
+  a.approved=true;a.left=.9;me.nodUntil=st+1.4;if(a.act.ask)a.q.unshift({k:'run',label:'Running '+a.act.ask.command,d:5,fail:false});demoClose(a,'approved','Delivered to the provider (demo).');log(a,'approved by you',a.act.label);return true;
 }
 function deny(a){
   if(!a.act||a.act.k!=='ask'||a.approved)return false;

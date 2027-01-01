@@ -42,6 +42,16 @@ h1{font-size:28px;font-weight:700}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--t-off);flex:none}
 .dot.ok{background:var(--teal)}.dot.no{background:var(--red)}.dot.demo{background:#f7c948}
 
+/* demo guide */
+.guide{display:flex;align-items:center;gap:12px 28px;max-width:1440px;margin:0 auto;padding:4px max(3vw,16px) 16px}
+.guide>div{flex:1}
+.guide p{margin:0}
+.guide .lead{max-width:82ch;font-size:17px;line-height:1.45}
+.guide .note{margin-top:4px;font-size:14px}
+.guide a{color:var(--teal)}
+.guide button{flex:none;min-height:46px;padding:0 20px;font-size:15px;font-weight:650}
+@media(max-width:700px){.guide{flex-direction:column;align-items:stretch}.guide .lead{font-size:16px}}
+
 /* layout */
 .app{max-width:1440px;margin:0 auto;padding:0 max(3vw,16px);display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
 @media(max-width:1080px){.app{grid-template-columns:minmax(0,1fr)}}
@@ -59,6 +69,11 @@ h1{font-size:28px;font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts button{font-size:13px;min-height:36px;padding:0 10px}
 
+@media(max-width:700px){
+  .room{padding-top:44px}#tags{top:44px}
+  .camui{position:static;justify-content:center;padding:0 0 10px}
+}
+
 /* bubbles and tags */
 .bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--bg);border-radius:6px;padding:4px 9px 5px;font-size:12.5px;line-height:1.3;max-width:180px;box-shadow:0 4px 14px rgba(3,8,26,.45)}
 .bub::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
@@ -71,6 +86,7 @@ h1{font-size:28px;font-weight:700}
 .bub.ask::after{border-top-color:var(--t-wait)}
 .nametag,.youtag{position:absolute;transform:translate(-50%,-100%);font-size:12.5px;font-weight:650;line-height:1.45;border-radius:99px;padding:0 9px;color:#08102a;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(3,8,26,.4)}
 .youtag{background:var(--teal)}
+@media(max-width:700px){.bub{max-width:128px;font-size:11px;padding:3px 7px 4px}.bub.ask{max-width:170px}}
 
 /* status chips */
 .chip{font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;white-space:nowrap;justify-self:end;background:rgba(127,150,255,.16);color:var(--t-work)}

@@ -28,6 +28,6 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 initUI();syncAgents();refreshPeople();
-if(LIVE)startLive();else demoStart();
+if(LIVE)startLive();else{demoStart();const first=main().find(a=>a.vocab.asks.length);if(first)sel=first.id;}
 syncUI();if(renderer)applyLow();
 requestAnimationFrame(frame);

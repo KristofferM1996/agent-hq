@@ -18,7 +18,7 @@ const { base } = require('./parsers/util');
 const PARSERS = { 'claude-code': require('./parsers/claude'), 'codex': require('./parsers/codex'), 'antigravity': require('./parsers/antigravity') };
 
 const STATIC_RE = /^\/(office\.css|js\/[\w-]+\.js|vendor\/[\w.-]+\.(?:js|txt))$/;
-const TYPES = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8' };
+const TYPES = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
 
 function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3, approvalTtlMs = 100e3, catchUpBytes = 256 * 1024, log = () => { } }) {
   const webDir = path.join(appDir, 'web');

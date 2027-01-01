@@ -6,13 +6,18 @@
 <meta name="agent-office-token" content="">
 <meta name="referrer" content="no-referrer">
 <title>Agent Office</title>
+<meta name="description" content="A 3D office that shows what several AI coding agents are doing, and which one needs an answer.">
+<meta property="og:title" content="Agent Office">
+<meta property="og:description" content="A 3D office that shows what several AI coding agents are doing, and which one needs an answer.">
+<meta property="og:image" content="https://kristofferm1996.github.io/agent-office/preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="office.css">
 </head>
 <body>
 <header class="top">
   <div class="brand">
     <svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5 18.6 13.4 30.5 16 18.6 18.6 16 30.5 13.4 18.6 1.5 16 13.4 13.4Z"/></svg>
-    <div><p class="org">Local</p><h1>Agent Office</h1></div>
+    <div><p class="org" id="org">Local</p><h1>Agent Office</h1></div>
   </div>
   <p class="mode" id="mode">Demo · simulated activity</p>
   <nav class="topacts" aria-label="Agent Office">
@@ -22,6 +27,13 @@
   </nav>
 </header>
 <div class="conn" id="conn" aria-label="Connections"></div>
+<section class="guide" id="guide" aria-label="About this demo" hidden>
+  <div>
+    <p class="lead">Each person here is an AI agent. They move around as they read, write and test code, and walk into your office when they need a yes or no.</p>
+    <p class="note"><span id="g-status" aria-live="polite">Ask for a request to see how approval works.</span> Everything in this demo is made up. <a href="https://github.com/KristofferM1996/agent-office">See the code on GitHub</a></p>
+  </div>
+  <button type="button" class="primary" id="g-go">Send me a request</button>
+</section>
 
 <main class="app">
   <div class="stage">
@@ -92,7 +104,7 @@
       <dt><span class="chip t-off">Unknown or stale</span></dt><dd>No log entry for fifteen minutes while a task seemed to be running.</dd>
       <dt><span class="chip t-off">Disconnected</span></dt><dd>No sessions, or the connector is not running.</dd>
     </dl>
-    <p class="note">Agent Office only reads files on this PC and never calls an AI model, so it uses none of your subscription usage, and it sends nothing over the internet.</p>
+    <p class="note">When it runs on your PC, Agent Office only reads files there and never calls an AI model, so it uses none of your subscription usage, and it sends nothing over the internet.</p>
   </div>
 </section>
 

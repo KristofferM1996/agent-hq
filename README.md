@@ -10,9 +10,9 @@ It works with Claude Code, Codex and Antigravity. It reads the session logs thos
 
 *All screenshots show made-up activity.*
 
-## Try it without installing
+## [Open the demo in your browser](https://kristofferm1996.github.io/agent-office/)
 
-Open `web/index.html` in a browser. It runs a demo with simulated activity, and needs no server and no AI tools.
+Choose **Send me a request**, watch the agent walk to your desk, then approve or deny what it wants to do. The activity is made up, and the page is not connected to any AI tool. You can also open `web/index.html` from a copy of the repository.
 
 ## How it works
 
@@ -52,4 +52,4 @@ The [user guide](docs/USER_GUIDE.md) covers the first run, agents, approvals, pr
 
 - `npm test` runs the unit and server tests (Node 18+, no dependencies).
 - `npm run test:ui` runs the browser smoke test if Playwright with Chromium is available. Add `-- --shots docs/screenshots` to refresh the screenshots.
-- Open `web/index.html` directly from the folder to see the demo with simulated activity.
+- GitHub Actions publishes the `web` folder as the demo after the tests pass.

@@ -1,6 +1,6 @@
 {
   "name": "agent-office",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "A local 3D view of what your AI coding agents are doing.",
   "private": true,
   "license": "UNLICENSED",

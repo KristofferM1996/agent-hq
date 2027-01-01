@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0
+
+- The demo is published as a web page. It says what the office shows, and one button brings you a request to approve or deny.
+- In the demo, an agent now runs the command you approved.
+- On phones, the camera buttons no longer cover the agents, and labels stay inside the picture.
+- The connection bar no longer shows the word "null" before the connector has answered.
+
 ## 2.3.0 · Agent Office
 
 Agent HQ is called **Agent Office** again, as it was in 1.1. The start file, the environment variables (`AGENT_OFFICE_*`) and the data folder (`.agent-office`) have new names. An existing `.agent-hq` folder is still used if it is the only one, and hooks and shortcuts from Agent HQ are recognised. Run Setup again after upgrading, so the hooks point to the new folder.

@@ -53,6 +53,8 @@ async function demo(browser) {
   await page.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 15000 });
   ok(true, 'demo: the 3D office loads from the folder, without a server');
   ok((await page.$$('#roster .card')).length === 4, 'demo: four agents in the team list');
+  ok(await page.isVisible('#g-go') && await page.isHidden('#conn'), 'demo: the guide explains the office, and the connection bar is hidden');
+  ok(await page.evaluate(() => window.scrollY) === 0, 'demo: the page opens at the top');
   const rosterText = await page.textContent('#roster');
   ok(rosterText.includes('Claude Code') && !/\b[A-Z]{1,6}-\d{3}\b/.test(await page.textContent('body')), 'demo: agents are shown by name, with no internal IDs on screen');
   await page.click('#speed button[data-s="4"]');   // software rendering can be slow; speed the demo up while waiting
@@ -72,7 +74,7 @@ async function demo(browser) {
   await page.locator('#queue').scrollIntoViewIfNeeded();
   await shot(page, 'queue-confirm.png', { clip: await page.locator('#queue').boundingBox() });
   await confirmFresh(page);   // slow screenshots can outlast the 20-second confirmation, so start it again
-  await wait(400);
+  await page.waitForFunction(() => /Approved|Delivered/.test(document.getElementById('qlist').textContent), null, { timeout: 5000 }).catch(() => { });   // the check below reports it
   ok(/Approved|Delivered/.test(await page.textContent('#qlist')), 'demo: the decision is confirmed in the queue');
   await page.click('#play');
   await page.click('#b-log'); await page.waitForSelector('#log-body');
@@ -172,6 +174,7 @@ async function live(browser) {
     await page.waitForFunction(() => document.querySelectorAll('#roster .card').length === 4, null, { timeout: 10000 });
     await wait(2500);
     ok((await page.textContent('#mode')).startsWith('Live'), 'live: the page knows it is connected to the connector');
+    ok(await page.isHidden('#guide') && !/null|undefined/.test(await page.textContent('#conn')), 'live: the connection bar shows the connections, without the demo guide');
     const c2 = await page.textContent('[data-k="card-claude-code"]');
     ok(/3 sessions/.test(c2), 'live: Claude Code has three sessions at once, each tracked separately');
     const c3 = await page.textContent('[data-k="card-codex"]');
@@ -268,7 +271,8 @@ async function live(browser) {
   }
 }
 
-const browser = await chromium.launch();
+// UI_BROWSER=chrome uses the Chrome that is already installed, instead of Playwright's own Chromium.
+const browser = await chromium.launch(process.env.UI_BROWSER ? { channel: process.env.UI_BROWSER, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
 try { await demo(browser); await live(browser); }
 catch (e) { failures++; console.log('FAIL  ' + (e && e.stack || e)); }
 finally { await browser.close(); }

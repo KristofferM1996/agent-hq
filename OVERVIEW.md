@@ -4,9 +4,9 @@ How Agent Office works, its security model, what has been verified and what hasn
 
 ## How to look at it
 
-- **Without installing:** open `web/index.html` from the folder. It runs a demo with simulated activity and no server.
+- **Without installing:** open [the demo](https://kristofferm1996.github.io/agent-office/), or `web/index.html` from the folder. It runs a demo with simulated activity and no server.
 - **Live:** follow [the user guide](docs/USER_GUIDE.md) on a Windows PC with Claude Code, Codex or Antigravity installed.
-- **Tests:** `npm test` (67 unit and server tests) and `npm run test:ui` (38 browser checks, needs Playwright).
+- **Tests:** `npm test` (68 unit and server tests) and `npm run test:ui` (41 browser checks, needs Playwright).
 - **Self-check:** `node agent-office.js --doctor` prints what Agent Office finds on the PC, with nothing private in it.
 
 ## How it works
@@ -96,7 +96,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 
 First in a Linux container with Node 22 and headless Chromium. The automated tests and browser checks also pass on Windows 11 with Chrome.
 
-- **67 automated tests**:
+- **68 automated tests**:
   - Setup and uninstall through the real command line, in temporary folders. Uninstalling one copy leaves another copy's shortcuts alone.
   - Parsers for all three providers, including corrupt, partial, oversized and future-dated lines.
   - Tailing edge cases.
@@ -112,7 +112,7 @@ First in a Linux container with Node 22 and headless Chromium. The automated tes
   - The decision log: exact command, result, expiry, "session continued", nothing from confidential sessions written to disk, privacy mode, retention and deletion.
   - Anonymised samples: for sample logs from all three providers, the parsers see the same events after anonymisation, and none of the planted names, paths, prompts or secrets survive. Confidential and excluded sessions are left out.
   - The self-check: it finds damaged settings, hooks for another folder, a busy port and approvals without hooks, and its report contains no prompts, file names, project names or the user folder.
-- **38 browser checks**, demo and live:
+- **41 browser checks**, demo and live:
   - The live checks run against a real connector with sample logs from 3 Claude Code sessions, 2 Codex sessions and 1 Antigravity session.
   - One agent with sessions from two providers.
   - Unassigned sessions, and assigning one from the list.

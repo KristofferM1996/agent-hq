@@ -237,7 +237,9 @@ async function reveal(q){
 }
 async function decide(q,decision){
   confirmFor=null;
-  if(!LIVE){const a=byId(q.employeeId);const ok=a&&(decision==='allow'?approve(a):deny(a));results.set(q.id,{ok:!!ok,text:ok?'Delivered (demo).':'This request is no longer open.'});sigQueue='';renderQueue();return;}
+  if(!LIVE){const a=byId(q.employeeId);const ok=a&&(decision==='allow'?approve(a):deny(a));results.set(q.id,{ok:!!ok,text:ok?'Delivered (demo).':'This request is no longer open.'});sigQueue='';renderQueue();
+    if(ok)setTimeout(()=>$('guide').scrollIntoView({behavior:'smooth',block:'start'}),1200);   // back to the office, to see what the agent does next
+    return;}
   results.set(q.id,{ok:true,text:'Sending your decision…'});sigQueue='';renderQueue();
   const out=await api('POST','/api/decide',{id:q.id,sessionKey:q.sessionKey,commandHash:q.commandHash,decision});
   const text=out.ok?`Delivered at ${hms(out.deliveredAt||Date.now()+SKEW)}.`:({expired:'Expired before your decision arrived. Answer it in the provider.',not_pending:`Not sent: the request is already ${out.state||'closed'}.`,session_mismatch:'Not sent: the request belongs to a different session.',command_mismatch:'Not sent: the command no longer matches what you reviewed.',delivery_failed:'Delivery failed. The provider will ask in its own window.',not_reviewed:'Show the full request before deciding.',origin:'Refused: the decision did not come from the Agent Office page.',token:'Refused: this page is out of date. Reload it.',network:'Not sent: the connector did not answer.'}[out.error]||out.message||'Not sent.');
@@ -342,16 +344,36 @@ async function hideSession(s){
 let sigConn='';
 function renderConn(){
   const box=$('conn');
-  if(!LIVE){box.replaceChildren(h('span',{class:'pill'},h('i',{class:'dot demo'}),'Demo: simulated activity. Run the Agent Office connector on your PC for live data.'));return;}
+  if(!LIVE){renderGuide();return;}
   const src=STATE?STATE.sources:{},hk=STATE?STATE.hooks:null;
   const sig=JSON.stringify([online,src,hk,Math.floor(Date.now()/30000)]);if(sig===sigConn)return;sigConn=sig;
   const item=(name,ok,text)=>h('span',{class:'pill',title:text},h('i',{class:'dot '+(ok===true?'ok':ok===false?'no':'')}),h('b',{text:name}),h('span',{text}));
   const row=(p,name)=>{const s=src[p];if(!s)return item(name,null,'Unknown');return item(name,s.found,s.found?(s.sessions?`${s.sessions} session${s.sessions>1?'s':''}`:'Logs found')+(s.last?' · '+ago(s.last):''):'No logs found');};
-  box.replaceChildren(
+  box.replaceChildren(...[
     item('Connector',online,online?'Connected on this PC':'Not connected. Is the Agent Office window still open?'),
     row('claude-code','Claude Code'),row('codex','Codex'),row('antigravity','Antigravity'),
     item('ChatGPT',null,'Not connected: no supported local interface'),
-    hk?item('Claude Code hooks',hk.installed?(hk.current?true:false):null,hk.installed?(hk.current?'Installed':'Set up for another folder or an older version. Run Setup again.'):'Not installed (optional)'):null);
+    hk?item('Claude Code hooks',hk.installed?(hk.current?true:false):null,hk.installed?(hk.current?'Installed':'Set up for another folder or an older version. Run Setup again.'):'Not installed (optional)'):null].filter(Boolean));
+}
+
+/* ---------- the demo's guide: what this is, and one request to answer ---------- */
+function guideState(){
+  const q=openReqs()[0];
+  if(q){const a=byId(q.employeeId),who=empLabel(empById(q.employeeId));return{button:'Review the request',status:a&&here(a,'ask')?`${who} is at your desk and needs an answer.`:`${who} is walking to your office.`,open:q};}
+  const last=DEMO_REQ.find(x=>x.decision&&Date.now()-x.decidedAt<20000);
+  if(last)return{button:'Send me another',status:`You ${last.decision==='allow'?'approved':'denied'} it, so ${empLabel(empById(last.employeeId))} ${last.decision==='allow'?'runs the command':'looks for another way'}.`};
+  return{button:'Send me a request',status:'Ask for a request to see how approval works.'};
+}
+function renderGuide(){
+  const g=guideState();
+  if($('g-go').textContent!==g.button)$('g-go').textContent=g.button;
+  if($('g-status').textContent!==g.status)$('g-status').textContent=g.status;
+}
+function guideClick(){
+  const g=guideState();if(g.open){select(g.open.employeeId);openRequest(g.open.id);return;}
+  const a=main().find(x=>x.vocab.asks.length);if(!a)return;
+  if(paused){paused=false;syncUI();}
+  const q=pick(a.vocab.asks);a.q=[{k:'ask',label:'Wants to use '+q.tool,ask:q,d:60}];sel=a.id;startAct(a);renderGuide();$('guide').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 /* ---------- speech bubbles and name tags in the 3D view ---------- */
@@ -378,8 +400,8 @@ function overlay(){
   for(const a of main()){let tg=a.tagEl;const show=!bubbles&&SET.names&&!!renderer;if(!show){if(tg)tg.hidden=true;continue;}
     if(!tg){tg=a.tagEl=h('div',{class:'nametag'});tags.append(tg);}
     tg.hidden=false;const t=empLabel(a.emp);if(tg.textContent!==t)tg.textContent=t;tg.style.background=a.tag;const [nx,ny]=project(a.x,2.0+(a.m?a.m.body.position.y:0),a.y);tg.style.left=nx+'px';tg.style.top=ny+'px';}
-  const placed=[];
-  [...bub.values()].map(el=>({el,x:el._x,y:el._y,w:el.offsetWidth,h:el.offsetHeight})).sort((p,q)=>q.y-p.y).forEach(b=>{
+  const placed=[],rw=$('room').clientWidth,inside=el=>{const m=el.offsetWidth/2+4;return Math.max(m,Math.min(rw-m,el._x));};   // labels stay inside the picture
+  [...bub.values()].map(el=>({el,x:inside(el),y:el._y,w:el.offsetWidth,h:el.offsetHeight})).sort((p,q)=>q.y-p.y).forEach(b=>{
     for(let n=0;n<8;n++){const hit=placed.find(o=>Math.abs(o.x-b.x)<(o.w+b.w)/2+2&&b.y>o.y-o.h-2&&b.y-b.h<o.y+2);if(!hit)break;b.y=hit.y-hit.h-6;}
     placed.push(b);b.el.style.left=b.x+'px';b.el.style.top=b.y+'px';
   });
@@ -536,6 +558,8 @@ function initUI(){
     startAct(a);});
   $('demo').hidden=LIVE;$('play').hidden=LIVE;$('speed').hidden=LIVE;
   $('mode').textContent=LIVE?'Live · connected to this PC':'Demo · simulated activity';
+  $('guide').hidden=LIVE;$('conn').hidden=!LIVE;$('g-go').addEventListener('click',guideClick);
+  if(!LIVE)$('org').textContent='Online demo';
 }
 function syncUI(){
   $('bubs').setAttribute('aria-pressed',String(bubbles));
