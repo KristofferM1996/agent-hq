@@ -54,4 +54,4 @@ The [user guide](docs/USER_GUIDE.md) covers the first run, agents, approvals, pr
 - Setup's questions, hooks and shortcuts are tested automatically on Windows. Installing Node.js through winget is not.
 - The log formats belong to other companies and can change without notice.
 
-The code was written with AI coding agents.
+The code was written with AI coding agents. [MIT licence](LICENSE). three.js has [its own licence](web/vendor/three-LICENSE.txt).
