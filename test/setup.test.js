@@ -21,7 +21,7 @@ function env() {
 }
 // A busy port makes setup stop after the questions instead of starting the server and a browser.
 async function setup(vars, answers) {
-  const busy = net.createServer().listen(0, '127.0.0.1');
+  const busy = net.createServer(s => s.destroy()).listen(0, '127.0.0.1');
   await new Promise(r => busy.on('listening', r));
   const p = spawn(process.execPath, ['agent-office.js', '--setup', '--no-browser', '--port', String(busy.address().port)], { cwd: APP, env: vars });
   let out = ''; p.stdout.on('data', d => { out += d; }); p.stdin.end(answers);
@@ -56,7 +56,7 @@ test('uninstalling one copy leaves the shortcuts of another copy', { skip: !wind
   await setup(e.vars, 'n\ny\ny\n');
   const copy = path.join(tmpdir('copy'), 'agent-office');
   fs.mkdirSync(copy);
-  for (const f of ['agent-office.js', 'hook.js', 'server', 'web/js']) fs.cpSync(path.join(APP, f), path.join(copy, f), { recursive: true });
+  for (const f of ['agent-office.js', 'hook.js', 'package.json', 'server', 'web/js']) fs.cpSync(path.join(APP, f), path.join(copy, f), { recursive: true });
   const r = uninstall(e.vars, copy);
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(e.list(), ['Desktop', 'Startup']);

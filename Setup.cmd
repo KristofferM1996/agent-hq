@@ -14,10 +14,15 @@ if errorlevel 1 goto manual
 choice /m "Install Node.js LTS now with winget"
 if errorlevel 2 goto manual
 winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+if errorlevel 1 goto failed
 echo.
 echo Node.js is installed. Close this window and double-click Setup again to finish.
 pause
 exit /b 0
+
+:failed
+echo.
+echo Node.js was not installed.
 
 :manual
 echo Install the LTS version of Node.js from nodejs.org, then double-click Setup again.

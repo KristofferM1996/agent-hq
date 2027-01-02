@@ -14,8 +14,10 @@ function createGuard(port, token = crypto.randomBytes(24).toString('hex')) {
     hostOk: req => hosts.has(String(req.headers.host || '').toLowerCase()),
     // Browsers always send Origin on POST/PUT/DELETE. A missing or foreign Origin is refused.
     originOk: req => origins.has(String(req.headers.origin || '').toLowerCase()),
-    tokenOk: (req, url) => {
-      const t = String(req.headers['x-agent-office-token'] || (url && url.searchParams.get('t')) || '');
+    // The token is sent as a header. Only the event stream may have it in the address (queryToken), because
+    // EventSource can't send headers.
+    tokenOk: (req, queryToken) => {
+      const t = String(req.headers['x-agent-office-token'] || queryToken || '');
       const b = Buffer.from(t);
       return b.length === tokenBuf.length && crypto.timingSafeEqual(b, tokenBuf);
     }

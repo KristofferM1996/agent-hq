@@ -15,6 +15,7 @@ try { SECRET = fs.readFileSync(path.join(process.env.AGENT_OFFICE_DATA || (!fs.e
 let input = '';
 const quit = () => process.exit(0);
 let timer = setTimeout(quit, 2000);
+process.stdout.on('error', quit);
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', d => { input += d; if (input.length > 1e6) quit(); });
 process.stdin.on('end', () => {
@@ -32,10 +33,11 @@ process.stdin.on('end', () => {
     res.on('data', d => { out += d; });
     res.on('end', () => {
       if (approval && res.statusCode === 200) {
+        // Leave only once the answer has been handed over: exiting at once could cut it short.
         try {
           const r = JSON.parse(out || '{}');
           if (r.decision && (r.decision.behavior === 'allow' || r.decision.behavior === 'deny'))
-            process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: r.decision } }));
+            return process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: r.decision } }), quit);
         } catch { }
       }
       quit();

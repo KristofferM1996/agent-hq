@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('fs');
 const path = require('path');
 
 const clip = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -17,4 +18,45 @@ function lineTs(v, now = Date.now()) {
 }
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
-module.exports = { clip, base, hostOf, textOf, unq, detail, lineTs, isObj };
+// Commands that run tests. Only these can give "Tests failed".
+const TEST_CMD = /\b(tests?|pytest|jest|vitest|mocha|phpunit|rspec|playwright|cypress)\b/i;
+const failureLabel = cmd => (TEST_CMD.test(cmd || '') ? 'Tests failed' : 'Command failed');
+
+// Every folder a session has worked in. Privacy rules look at all of them, so moving to a subfolder never lifts a rule.
+// "home" is the first one: it names the project and decides which agent the session belongs to.
+function seeFolder(ctx, cwd) {
+  if (typeof cwd !== 'string' || !cwd) return;
+  if (!ctx.home) ctx.home = cwd;
+  ctx.cwd = cwd; ctx.project = base(cwd);
+  ctx.folders.add(cwd);
+}
+const newFolders = () => ({ cwd: '', project: '', home: '', folders: new Set() });
+
+// Remember a tool call until its result arrives. Calls that never get one must not pile up in long sessions.
+const MAX_CALLS = 500;
+function remember(map, key, value) {
+  map.set(key, value);
+  if (map.size > MAX_CALLS) map.delete(map.keys().next().value);
+}
+
+const isAbsolute = p => /^(?:[a-z]:[\\/]|\/|\\\\)/i.test(p);
+// A file:// address or an encoded path, as a plain path.
+function plainPath(p) {
+  let s = String(p || '');
+  if (/^file:\/\//i.test(s)) { s = s.replace(/^file:\/\//i, ''); try { s = decodeURIComponent(s); } catch { } if (/^\/[a-z]:/i.test(s)) s = s.slice(1); }
+  return isAbsolute(s) ? s : '';
+}
+const ROOT_MARKS = ['.git', 'package.json', 'pyproject.toml', 'Cargo.toml', 'go.mod'];
+// The project folder a file belongs to: the nearest parent with a repository or a project file. Empty if there is none.
+function projectRoot(file) {
+  let dir = path.dirname(file);
+  for (let i = 0; i < 12; i++) {
+    if (ROOT_MARKS.some(m => { try { return fs.existsSync(path.join(dir, m)); } catch { return false; } })) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return '';
+}
+
+module.exports = { clip, base, hostOf, textOf, unq, detail, lineTs, isObj, TEST_CMD, failureLabel, seeFolder, newFolders, remember, plainPath, projectRoot };

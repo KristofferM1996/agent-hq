@@ -26,7 +26,7 @@ Claude Code, Codex, Antigravity ── session logs ──► Node.js server on 
                                                          └── settings and decisions ────┘
 ```
 
-- **Node.js 18 or newer, no packages to install.** three.js is included for the 3D view, under its [MIT licence](web/vendor/three-LICENSE.txt).
+- **Node.js 22 or newer, no packages to install.** three.js is included for the 3D view, under its [MIT licence](web/vendor/three-LICENSE.txt).
 - **One parser per tool** turns log lines into the same small set of events, such as reading, editing, running a command or asking.
 - **Sessions are kept apart.** Two Claude Code sessions never overwrite each other's status or requests.
 - **Private data is removed on the server,** before anything reaches the browser.
@@ -42,9 +42,9 @@ The [user guide](docs/USER_GUIDE.md) covers the first run, agents, approvals, pr
 
 ## Tests
 
-- `npm test` runs the unit and server tests (Node 18+, no dependencies).
+- `npm test` runs the unit and server tests, and `npm run check` the static checks (Node.js 22 or newer, no dependencies).
 - `npm run test:ui` runs the browser smoke test if Playwright with Chromium is available. Add `-- --shots docs/screenshots` to refresh the screenshots.
-- GitHub Actions publishes the `web` folder as the demo after the tests pass.
+- GitHub Actions runs all of them, also in a browser, and publishes the `web` folder as the demo when they pass.
 
 ## Limits
 

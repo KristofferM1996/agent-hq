@@ -39,7 +39,7 @@ Each agent is called after the AI tool they use until you give them a name in **
 
 Behind the scenes each agent also has an internal ID (such as `claude-code`, or `employee-5` for the next one you add). It's never shown in the office; it only keeps sessions linked to the right person when you rename someone.
 
-Click a person, or their card, for details: name and role, provider and model, assignment, current activity, project, last activity, open requests, every session with its own status, completions and failures, recent files and an estimated timeline. The timeline is estimated from log timestamps and is not a measure of productivity.
+Click a person, or their card, for details: name and role, provider and model, assignment, current activity, project, last activity, open requests, every session with its own status, completions and failures, recent files and an estimated timeline. The timeline is estimated from log timestamps and is not a measure of productivity. Choose an earlier day above it, or open **Compare days**, to look back as far as your history goes.
 
 ### Statuses
 
@@ -54,6 +54,8 @@ Click a person, or their card, for details: name and role, provider and model, a
 | Disconnected | No sessions, or the connector isn't running |
 
 An agent with several sessions shows the most urgent status across them.
+
+A dashed outline means the status is less certain: it is assumed from older log lines, or there are no recent ones. **How sure** in the details says which.
 
 ### Agents and assignments
 
@@ -111,9 +113,13 @@ The log is stored only on your PC and kept for 90 days by default (Settings → 
 
 Activity history is kept for 7 days by default (Settings → History, 1 to 365 days) in your Agent Office data folder. **Delete activity history now** removes it all. Apart from history, Agent Office stores only your settings, the decision log, the hook secret and backups of your Claude Code settings.
 
+### Compact view
+
+**Compact view** opens a small window with only the team and your queue, for a second screen. Requests can be answered there too. Leave it with **Full view**.
+
 ### Settings for this browser
 
-Sounds, desktop notifications (only when the tab is in the background), name tags and **low-power mode** (24 frames a second, no shadows, lower resolution) are saved in your browser.
+Sounds, desktop notifications (only when the tab is in the background), name tags and **low-power mode** (24 frames a second, no shadows, lower resolution) are saved in your browser. So is the **language**, English or Norwegian. Log text and the self-check are not translated.
 
 ## What's connected
 
@@ -167,7 +173,7 @@ Keep the default port (4317) if you use the hooks. With `--port`, set the enviro
 - **Nobody moves.** Check the connection bar. New sessions wait under Unassigned sessions until you assign them.
 - **A tool says No logs found.** Use that tool once, then wait a few seconds. If you moved its folder, set the environment variable in the table above before starting Agent Office.
 - **The page says it is out of date or shows nothing.** Agent Office makes a new page key each time it starts. The page reloads by itself; if not, reload it.
-- **"Agent Office is already running".** It is open in another window; the browser opens the running one.
+- **"Agent Office is already running".** It is open in another window; the browser opens the running one. If another program uses the port, the message says so: close that program, or start with `--port`.
 - **Approvals don't appear in Agent Office.** Install the hooks, restart Claude Code sessions, and keep an Agent Office page open. Approve from your office must be on to answer from Agent Office.
 - **"Set up for another folder" next to the hooks.** You moved the Agent Office folder or still have Agent HQ's hooks. Run Setup again from the current folder.
 - **Undo a change to Claude Code settings.** `node agent-office.js --restore-settings latest`.

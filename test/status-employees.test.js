@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../web/js/status');
 const E = require('../server/employees');
+const { tmpdir } = require('./helpers');
 
 test('status taxonomy distinguishes every required state', () => {
   const now = 1e9;
@@ -104,7 +105,7 @@ test('settings, history and decisions saved with the older numbered IDs are conv
   assert.deepEqual(cfg.employees.map(e => e.id), ['founder', 'chatgpt', 'claude-code', 'codex', 'antigravity', 'employee-5']);
   assert.equal(E.resolveEmployee(cfg, { provider: 'codex', sessionId: 'x', project: 'billing' }), 'codex');
   assert.deepEqual(E.normalize(cfg), cfg, 'converting twice changes nothing');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-ids-'));
+  const dir = tmpdir('ids');
   try {
     fs.writeFileSync(path.join(dir, `history-${dayOf(Date.now())}.json`), JSON.stringify({ employees: { [old(2)]: [['active', 1, 2]] } }));
     assert.deepEqual(new History(dir).today().employees, { 'claude-code': [['active', 1, 2]] });

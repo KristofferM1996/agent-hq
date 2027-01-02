@@ -12,6 +12,11 @@ function hookCommand(dir) { return `node "${path.join(dir, 'hook.js').replace(/\
 // Recognises hooks from Agent Office and from its predecessor, Agent HQ.
 function isOurHook(h, cmd) { return !!h && typeof h.command === 'string' && /hook\.js/.test(h.command) && (h.command === cmd || /agent[- _]?(hq|office)/i.test(h.command)); }
 
+const fold = s => (process.platform === 'win32' ? s.toLowerCase() : s).replace(/\\/g, '/');
+const hookFile = c => (/"([^"]*hook\.js)"/.exec(c) || /(\S*hook\.js)/.exec(c) || [])[1] || '';
+// Hooks that removing this copy takes with it: its own, and ones left behind by a copy that no longer exists.
+const isOwn = (h, cmd) => isOurHook(h, cmd) && (fold(h.command) === fold(cmd) || !fs.existsSync(hookFile(h.command)));
+
 function settingsFile(claudeDir) { return path.join(claudeDir, 'settings.json'); }
 function backupDir(dataDir) { return path.join(dataDir, 'backups'); }
 
@@ -46,8 +51,17 @@ function listBackups(dataDir) {
   return files.map(f => {
     let meta = {};
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, f.replace(/\.json$/, '.meta.json')), 'utf8')); } catch { }
-    return { file: path.join(dir, f), createdAt: meta.createdAt || '', existed: meta.existed !== false, sha256: meta.sha256 || '', source: meta.source || '', seq: seq(f) };
+    if (!meta || typeof meta !== 'object') meta = {};
+    const t = /^claude-settings-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/.exec(f);   // the time is in the name too, in case the details are lost
+    return { file: path.join(dir, f), createdAt: meta.createdAt || (t ? `${t[1]}-${t[2]}-${t[3]}T${t[4]}:${t[5]}:${t[6]}.000Z` : ''), existed: meta.existed !== false, sha256: meta.sha256 || '', source: meta.source || '', seq: seq(f) };
   }).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.seq - b.seq));
+}
+
+// A backup can be checked only with the details saved next to it. Without them it is treated as damaged.
+function checkBackup(b) {
+  if (!/^[0-9a-f]{64}$/.test(b.sha256)) return 'The details saved with this backup are missing or damaged, so it can\'t be checked and was not restored.';
+  try { return crypto.createHash('sha256').update(fs.readFileSync(b.file)).digest('hex') === b.sha256 ? '' : 'The backup file has changed since it was made, so it was not restored.'; }
+  catch { return 'The backup file could not be read.'; }
 }
 
 // Restore exact bytes (or remove settings.json if it didn't exist when the backup was made).
@@ -55,8 +69,9 @@ function restore(claudeDir, dataDir, which = 'latest') {
   const all = listBackups(dataDir);
   const pick = which === 'latest' ? all[all.length - 1] : all.find(b => b.file === which || path.basename(b.file) === which);
   if (!pick) throw new Error(which === 'latest' ? 'There are no backups yet.' : `Backup not found: ${which}`);
+  const wrong = checkBackup(pick);
+  if (wrong) throw new Error(wrong);
   const bytes = fs.readFileSync(pick.file);
-  if (pick.sha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== pick.sha256) throw new Error('The backup file has changed since it was made, so it was not restored.');
   backup(claudeDir, dataDir);                                       // keep the current state too, so a restore can be undone
   const file = settingsFile(claudeDir);
   if (!pick.existed) { if (fs.existsSync(file)) fs.unlinkSync(file); }
@@ -71,11 +86,12 @@ function installed(claudeDir, dir) {
     const all = EVENTS.flatMap(ours);
     // current: every Agent Office hook runs this folder's hook.js. Otherwise the folder moved or old Agent HQ hooks remain.
     return { notification: ours('Notification').length > 0, stop: ours('Stop').length > 0, approvals: ours('PermissionRequest').length > 0,
-      installed: all.length > 0, current: all.length > 0 && all.every(x => x.command === cmd), other: [...new Set(all.filter(x => x.command !== cmd).map(x => x.command))] };
-  } catch { return { notification: false, stop: false, approvals: false, installed: false, current: false, other: [], error: 'settings.json could not be read' }; }
+      installed: all.length > 0, current: all.length > 0 && all.every(x => fold(x.command) === fold(cmd)), own: all.some(x => isOwn(x, cmd)), other: [...new Set(all.filter(x => fold(x.command) !== fold(cmd)).map(x => x.command))] };
+  } catch { return { notification: false, stop: false, approvals: false, installed: false, current: false, own: false, other: [], error: 'settings.json could not be read' }; }
 }
 
-// Add (or remove) Agent Office's hooks. Other hooks are kept as they are. Returns the backup path.
+// Add (or remove) Agent Office's hooks. Other hooks are kept as they are. Adding replaces the hooks of other copies,
+// because only one can answer; removing leaves them alone. Returns the backup path.
 function setHooks(claudeDir, dataDir, dir, remove) {
   const file = settingsFile(claudeDir);
   const { cfg } = readSettings(file);                             // validates before anything is written
@@ -83,7 +99,7 @@ function setHooks(claudeDir, dataDir, dir, remove) {
   const cmd = hookCommand(dir);
   cfg.hooks = cfg.hooks && typeof cfg.hooks === 'object' ? cfg.hooks : {};
   for (const ev of EVENTS) {
-    const groups = (Array.isArray(cfg.hooks[ev]) ? cfg.hooks[ev] : []).map(g => ({ ...g, hooks: (Array.isArray(g.hooks) ? g.hooks : []).filter(h => !isOurHook(h, cmd)) })).filter(g => g.hooks.length);
+    const groups = (Array.isArray(cfg.hooks[ev]) ? cfg.hooks[ev] : []).map(g => ({ ...g, hooks: (Array.isArray(g.hooks) ? g.hooks : []).filter(h => !(remove ? isOwn(h, cmd) : isOurHook(h, cmd))) })).filter(g => g.hooks.length);
     if (!remove) groups.push(ev === 'PermissionRequest'
       ? { matcher: '*', hooks: [{ type: 'command', command: cmd, timeout: 120 }] }
       : { hooks: [{ type: 'command', command: cmd, timeout: 5 }] });
@@ -94,4 +110,4 @@ function setHooks(claudeDir, dataDir, dir, remove) {
   return saved;
 }
 
-module.exports = { EVENTS, hookCommand, isOurHook, settingsFile, backup, listBackups, restore, installed, setHooks, readSettings };
+module.exports = { EVENTS, hookCommand, isOurHook, settingsFile, backup, listBackups, checkBackup, restore, installed, setHooks, readSettings };

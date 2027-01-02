@@ -28,7 +28,9 @@ class ApprovalQueue extends EventEmitter {
     return {
       id: crypto.randomBytes(16).toString('hex'), sessionKey: session.key, sessionId: session.sessionId, provider: session.provider,
       employeeId: employeeId || null, project: session.project || '', cwd: session.cwd || '', createdAt: now,
-      decidedAt: null, deliveredAt: null, confirmedAt: null, closedAt: null, decision: null, note: '', ...extra
+      decidedAt: null, deliveredAt: null, confirmedAt: null, closedAt: null, decision: null, note: '',
+      // Confidentiality belongs to the request itself, so it still holds after the session is forgotten.
+      confidential: !!session.visibility && session.visibility !== 'visible', revealed: false, cleared: false, ...extra
     };
   }
   _add(req) {
@@ -45,8 +47,37 @@ class ApprovalQueue extends EventEmitter {
     req.state = state; req.closedAt = this.clock(); if (note) req.note = note;
     const w = this.waiters.get(req.id);
     if (w) { clearTimeout(w.timer); this.waiters.delete(req.id); }
+    this._clear(req);
     this.emit('change', req);
   }
+
+  // The content of a confidential request is kept only while it is open.
+  _clear(req) {
+    if (!req.confidential || OPEN.has(req.state)) return;
+    req.input = null; req.command = null; req.revealed = false; req.cleared = true;
+  }
+
+  // The session's agent or privacy changed: its requests follow.
+  sync(sessionKey, { employeeId, visibility }) {
+    if (visibility === 'excluded') return this.forget(sessionKey);
+    for (const r of this.items.values()) {
+      if (r.sessionKey !== sessionKey) continue;
+      if (OPEN.has(r.state)) r.employeeId = employeeId || null;
+      if (visibility !== 'visible' && !r.confidential) { r.confidential = true; r.revealed = false; this._clear(r); }
+    }
+  }
+  // Remove everything about an excluded session. A hook that is waiting gets no decision, so the provider asks as usual.
+  forget(sessionKey) {
+    for (const r of [...this.items.values()]) {
+      if (r.sessionKey !== sessionKey) continue;
+      const w = this.waiters.get(r.id);
+      r.state = 'expired';
+      if (w) { clearTimeout(w.timer); this.waiters.delete(r.id); this._noDecision(w.res); }
+      this.items.delete(r.id);
+    }
+    this.emit('change');
+  }
+  _noDecision(res) { if (res.writableEnded || res.destroyed) return; try { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); } catch { } }
 
   // A permission request from a provider hook. If res is given, the hook waits for an answer.
   request(session, employeeId, { tool, input, res }) {
@@ -67,9 +98,9 @@ class ApprovalQueue extends EventEmitter {
   }
 
   // Attention needed, answered in the provider (e.g. a question, or a permission prompt without the office hook).
-  notice(session, employeeId, label) {
+  notice(session, employeeId, label, createdAt = this.clock()) {
     for (const r of this.items.values()) if (r.sessionKey === session.key && OPEN.has(r.state)) return r;   // one open item per session is enough
-    return this._add(this._base(session, employeeId, { kind: 'notice', tool: '', input: null, command: null, commandHash: '', answerable: false, state: 'notified', expiresAt: null, label: label || 'Needs your attention' }));
+    return this._add(this._base(session, employeeId, { kind: 'notice', tool: '', input: null, command: null, commandHash: '', answerable: false, state: 'notified', expiresAt: null, createdAt, label: label || 'Needs your attention' }));
   }
 
   decide({ id, sessionKey, commandHash: hash, decision }) {
@@ -103,20 +134,25 @@ class ApprovalQueue extends EventEmitter {
     const req = this.items.get(id);
     if (!req || req.state !== 'pending') return;
     const w = this.waiters.get(id);
-    if (w && !w.res.writableEnded && !w.res.destroyed) { try { w.res.writeHead(200, { 'Content-Type': 'application/json' }); w.res.end('{}'); } catch { } }
+    if (w) this._noDecision(w.res);
+    this.emit('expired', req, note || 'Expired.');               // before closing: confidential content is removed then
     this._close(req, 'expired', note || 'Expired.');
-    this.emit('expired', req);
   }
 
   // Called when a session makes progress (a tool finished, a new task, a finished turn).
   // Requests answered in the provider are closed; approvals delivered from the office are confirmed.
   progress(sessionKey, ts) {
     for (const r of this.items.values()) {
-      if (r.sessionKey !== sessionKey || ts < r.createdAt + 500) continue;
+      if (r.sessionKey !== sessionKey) continue;
+      // An approval is confirmed only by something that happened after the provider received it.
+      if (r.state === 'approved' ? ts < r.deliveredAt : ts < r.createdAt + 500) continue;
       if (r.state === 'notified') this._close(r, 'answered-in-provider', 'Answered in the provider.');
       else if (r.state === 'approved' && !r.confirmedAt) { r.confirmedAt = ts; this.emit('confirmed', r); this.emit('change', r); }
     }
   }
+
+  // The session went quiet for hours: nobody is waiting for this answer any more.
+  abandon(sessionKey) { for (const r of this.items.values()) if (r.sessionKey === sessionKey && r.state === 'notified') this._close(r, 'expired', 'The session went quiet.'); }
 
   openCount(sessionKey) { let n = 0; for (const r of this.items.values()) if (r.sessionKey === sessionKey && OPEN.has(r.state)) n++; return n; }
   pendingFor(sessionKey) { return [...this.items.values()].filter(r => r.sessionKey === sessionKey && OPEN.has(r.state)); }

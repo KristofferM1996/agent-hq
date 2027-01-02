@@ -5,10 +5,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const crypto = require('crypto');
 const { VERSION, readJSON, readHookSecret } = require('./config');
 const employees = require('./employees');
 const hooks = require('./hooks');
+const shortcuts = require('./shortcuts');
 const { discover, sourceFolders } = require('./discovery');
 const { inspect } = require('./samples');
 const { DecisionLog } = require('./decisions');
@@ -35,13 +35,13 @@ function probe(port) {
   });
 }
 
-async function runChecks({ paths, appDir, port, now = Date.now(), probePort = probe, env = process.env }) {
+async function runChecks({ paths, appDir, port, now = Date.now(), probePort = probe, env = process.env, shortcutStatus = shortcuts.status }) {
   const R = redactor(paths.home), checks = [];
   const add = (level, area, text, details = []) => checks.push({ level, area, text: R(text), details: details.map(R) });
 
   /* system */
   const major = +process.versions.node.split('.')[0];
-  add(major >= 18 ? 'ok' : 'fail', 'System', `Agent Office ${VERSION}, Node.js ${process.versions.node}${major >= 18 ? '' : ' (needs 18 or newer)'}, ${os.type()} ${os.release()} ${process.arch}`);
+  add(major >= 22 ? 'ok' : 'fail', 'System', `Agent Office ${VERSION}, Node.js ${process.versions.node}${major >= 22 ? '' : ' (needs 22 or newer)'}, ${os.type()} ${os.release()} ${process.arch}`);
   const overrides = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'AGENT_OFFICE_GEMINI_DIR', 'AGENT_OFFICE_DATA', 'AGENT_OFFICE_PORT'].filter(k => env[k]);
   if (overrides.length) add('info', 'System', `Custom locations set: ${overrides.map(k => `${k}=${env[k]}`).join(', ')}`);
 
@@ -61,11 +61,11 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
   if (!fs.existsSync(cfgFile)) add('info', 'Settings', 'No settings saved yet: the default team is used.');
   else {
     const raw = readJSON(cfgFile, undefined);
-    if (raw === undefined) add('fail', 'Settings', 'config.json is damaged. Agent Office uses the defaults and does not overwrite it. Save in Agents or Settings to replace it.');
+    if (raw === undefined) add('fail', 'Settings', 'config.json is damaged. Agent Office uses the default team with privacy mode on, and does not overwrite the file. Save in Agents or Settings to replace it.');
     else {
       cfg = employees.normalize(raw);
       const errs = employees.validate(cfg);
-      if (errs.length) add('fail', 'Settings', 'config.json has problems, so the defaults are used:', errs);
+      if (errs.length) add('fail', 'Settings', 'config.json has problems, so the default team is used with privacy mode on:', errs);
       else {
         const staff = cfg.employees.filter(e => !e.founder);
         add('ok', 'Settings', `${staff.length} agents (${staff.filter(e => e.desk != null).length} at desks, ${staff.filter(e => e.confidential).length} confidential), ${cfg.assignments.length} assignment rules, privacy mode ${cfg.privacy.mode ? 'on' : 'off'}, approve from your office ${cfg.approveFromOffice ? 'on' : 'off'}`);
@@ -130,7 +130,7 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
   const backups = hooks.listBackups(paths.data);
   if (!backups.length) add('info', 'Backups', 'No backups of Claude Code settings yet (one is made before every change).');
   else {
-    const damaged = backups.filter(b => { try { return b.sha256 && crypto.createHash('sha256').update(fs.readFileSync(b.file)).digest('hex') !== b.sha256; } catch { return true; } });
+    const damaged = backups.filter(b => hooks.checkBackup(b));
     add(damaged.length ? 'warn' : 'ok', 'Backups', `${backups.length} backup(s) of Claude Code settings, newest ${backups[backups.length - 1].createdAt || 'unknown'}${damaged.length ? `; ${damaged.length} changed or unreadable, which restore will refuse` : ''}.`);
   }
 
@@ -143,8 +143,9 @@ async function runChecks({ paths, appDir, port, now = Date.now(), probePort = pr
 
   /* Windows shortcuts */
   if (process.platform === 'win32') {
-    const desk = path.join(env.USERPROFILE || paths.home, 'Desktop', 'Agent Office.lnk'), start = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Agent Office.lnk');
-    add('info', 'Shortcuts', `Desktop shortcut ${fs.existsSync(desk) ? 'present' : 'not found (it may be on a OneDrive desktop)'}; start with Windows ${fs.existsSync(start) ? 'on' : 'off'}.`);
+    const st = shortcutStatus(appDir), say = { here: 'present', other: 'points to another folder (run Setup again)', none: 'not found' };
+    if (!st) add('info', 'Shortcuts', 'The shortcuts could not be checked.');
+    else add(st.Desktop === 'other' || st.Startup === 'other' ? 'warn' : 'info', 'Shortcuts', `Desktop shortcut ${say[st.Desktop]}; start with Windows ${{ here: 'on', other: 'on, but for another folder (run Setup again)', none: 'off' }[st.Startup]}.`);
   }
 
   const count = l => checks.filter(c => c.level === l).length;

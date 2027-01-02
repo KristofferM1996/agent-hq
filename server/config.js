@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '2.3.0';
+const { version: VERSION } = require('../package.json');
 const DEFAULT_PORT = 4317;
 const { PROVIDERS } = require('../web/js/org.js');
 
@@ -31,19 +31,13 @@ function readJSON(file, fallback) {
 }
 
 // Write to a temporary file first, then rename, so a crash never leaves a half-written file.
-function writeJSONAtomic(file, value) {
+function writeTextAtomic(file, text, options) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n');
-  fs.renameSync(tmp, file);
+  const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+  try { fs.writeFileSync(tmp, text, options); fs.renameSync(tmp, file); }
+  catch (e) { try { fs.unlinkSync(tmp); } catch { } throw e; }
 }
-
-function writeTextAtomic(file, text) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, text);
-  fs.renameSync(tmp, file);
-}
+const writeJSONAtomic = (file, value) => writeTextAtomic(file, JSON.stringify(value, null, 2) + '\n');
 
 // A random secret known only to hook.js and the connector, so other programs can't post fake hook events.
 // It lives in the Agent Office data folder, readable by your Windows account only (on Windows the user profile is private).
@@ -55,11 +49,8 @@ function readHookSecret(dataDir) {
 function ensureHookSecret(dataDir) {
   const existing = readHookSecret(dataDir);
   if (existing) return existing;
-  const s = crypto.randomBytes(32).toString('hex'), f = hookSecretFile(dataDir);
-  fs.mkdirSync(dataDir, { recursive: true });
-  const tmp = `${f}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, s + '\n', { mode: 0o600 });
-  fs.renameSync(tmp, f);
+  const s = crypto.randomBytes(32).toString('hex');
+  writeTextAtomic(hookSecretFile(dataDir), s + '\n', { mode: 0o600 });
   return s;
 }
 

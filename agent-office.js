@@ -15,7 +15,12 @@ const { DecisionLog } = require('./server/decisions');
 
 const args = process.argv.slice(2);
 const arg = name => { const i = args.indexOf(name); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : null; };
-const PORT = Number(arg('--port')) || Number(process.env.AGENT_OFFICE_PORT) || DEFAULT_PORT;
+const portArg = args.includes('--port') ? arg('--port') : process.env.AGENT_OFFICE_PORT || DEFAULT_PORT;
+const PORT = Number(portArg);
+if (portArg === true || !Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.log(`${portArg === true ? '--port needs a number' : `"${portArg}" is not a valid port`}. Use a number from 1 to 65535, for example --port ${DEFAULT_PORT}.`);
+  process.exit(1);
+}
 const P = getPaths();
 const DIR = __dirname;
 
@@ -30,8 +35,8 @@ const HELP = `Agent Office ${VERSION}
   node agent-office.js --restore-settings [latest|file]  Restore Claude Code settings from a backup
   node agent-office.js --delete-history Delete all saved activity history
   node agent-office.js --delete-decisions  Delete the decision log
-  node agent-office.js --doctor [--save] Check everything Agent Office needs; --save writes the report to diagnostics\
-  node agent-office.js --export-samples Save anonymised log samples to diagnostics\ (structure only, for troubleshooting)
+  node agent-office.js --doctor [--save] Check everything Agent Office needs; --save writes the report to the diagnostics folder
+  node agent-office.js --export-samples Save anonymised log samples to the diagnostics folder (structure only)
   node agent-office.js --uninstall      Remove hooks and shortcuts
   Options: --port <number>, --no-browser
 `;
@@ -47,6 +52,7 @@ function saveDiagnostic(name, ext, text) {
 }
 function installHooks(remove) {
   try {
+    if (remove && !hooks.installed(P.claude, DIR).own) { console.log('This copy of Agent Office has no hooks in Claude Code. Nothing was changed.'); return true; }
     if (!remove) ensureHookSecret(P.data);
     const b = hooks.setHooks(P.claude, P.data, DIR, remove);
     console.log(remove ? 'Removed Agent Office hooks from Claude Code.' : 'Added Agent Office hooks to Claude Code. Restart open Claude Code sessions to use them.');
@@ -54,6 +60,12 @@ function installHooks(remove) {
     console.log('To undo: node agent-office.js --restore-settings latest');
     return true;
   } catch (e) { console.log(`Claude Code settings were not changed: ${e.message}`); return false; }
+}
+
+function deleteFiles(store, what) {
+  const n = store.deleteAll(), left = store.left();
+  console.log(`Deleted ${n} ${what} file(s).`);
+  if (left) { console.log(`${left} could not be deleted. Close other programs that use them and try again.`); process.exitCode = 1; }
 }
 
 async function setup() {
@@ -100,8 +112,8 @@ async function main() {
     catch (e) { console.log(`Nothing was restored: ${e.message}`); process.exitCode = 1; }
     return;
   }
-  if (arg('--delete-history')) { const n = new History(P.data).deleteAll(); console.log(`Deleted ${n} history file(s).`); return; }
-  if (arg('--delete-decisions')) { const n = new DecisionLog(P.data).deleteAll(); console.log(`Deleted ${n} decision log file(s).`); return; }
+  if (arg('--delete-history')) return deleteFiles(new History(P.data), 'history');
+  if (arg('--delete-decisions')) return deleteFiles(new DecisionLog(P.data), 'decision log');
   if (arg('--doctor')) {
     const { runChecks, format } = require('./server/doctor');
     const report = await runChecks({ paths: P, appDir: DIR, port: PORT });
@@ -123,7 +135,9 @@ async function main() {
     return;
   }
   if (arg('--uninstall')) {
-    if (hooks.installed(P.claude, DIR).installed) installHooks(true);
+    const st = hooks.installed(P.claude, DIR);
+    if (st.own) installHooks(true);
+    else if (st.installed) console.log('The hooks in Claude Code belong to another copy of Agent Office and were left alone.');
     console.log(`Removed ${shortcuts.removeOwn(DIR)} shortcut(s) to this copy of Agent Office.`);
     console.log('Your data folder is ' + P.data + ' (delete it to remove history and settings).');
     return;
@@ -133,9 +147,13 @@ async function main() {
   const { createApp } = require('./server/app');
   const stamp = () => new Date().toTimeString().slice(0, 8);
   const app = createApp({ paths: P, port: PORT, appDir: DIR, log: m => console.log(`${stamp()}  ${m}`) });
-  app.server.on('error', e => {
-    if (e.code === 'EADDRINUSE') { console.log(`Agent Office is already running at http://localhost:${PORT}`); if (arg('--open') || arg('--setup')) openBrowser(); process.exit(0); }
-    throw e;
+  app.server.on('error', async e => {
+    if (e.code !== 'EADDRINUSE') { console.log(`Agent Office could not start on port ${PORT}: ${e.message}`); process.exit(1); }
+    const who = await require('./server/doctor').probe(PORT);
+    if (who.state === 'agent-office') { console.log(`Agent Office is already running at http://localhost:${PORT}`); if (arg('--open') || arg('--setup')) openBrowser(); process.exit(0); }
+    console.log(`Another program is using port ${PORT}, so Agent Office could not start.`);
+    console.log(`Close it, or choose another port: node agent-office.js --port ${PORT + 1 > 65535 ? DEFAULT_PORT : PORT + 1} (and set AGENT_OFFICE_PORT to the same number, so the hooks find it).`);
+    process.exit(1);
   });
   app.start(() => {
     console.log(`Agent Office ${VERSION} is running at http://localhost:${PORT}`);

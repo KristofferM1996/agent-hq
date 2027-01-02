@@ -24,9 +24,11 @@
     <button id="b-queue" class="qbtn" type="button">Your queue <span id="qcount" class="count" hidden>0</span></button>
     <button id="b-emp" type="button">Agents</button>
     <button id="b-set" type="button">Settings</button>
+    <button id="b-compact" type="button">Compact view</button>
   </nav>
 </header>
-<div class="conn" id="conn" aria-label="Connections"></div>
+<div class="conn" id="conn" role="group" aria-label="Connections"></div>
+<div class="problems" id="problems" role="alert" hidden></div>
 <section class="guide" id="guide" aria-label="About this demo" hidden>
   <div>
     <p class="lead">Each person here is an AI agent. They move around as they read, write and test code, and walk into your office when they need a yes or no.</p>
@@ -72,8 +74,8 @@
     </section>
   </div>
 
-  <aside class="side" aria-label="Team">
-    <h2>Team</h2>
+  <aside class="side" aria-labelledby="th">
+    <h2 id="th">Team</h2>
     <div id="roster"></div>
     <section class="detail" id="detail" aria-live="off"></section>
   </aside>
@@ -103,6 +105,7 @@
       <dt><span class="chip t-idle">Idle</span></dt><dd>Nothing in progress.</dd>
       <dt><span class="chip t-off">Unknown or stale</span></dt><dd>No log entry for fifteen minutes while a task seemed to be running.</dd>
       <dt><span class="chip t-off">Disconnected</span></dt><dd>No sessions, or the connector is not running.</dd>
+      <dt><span class="chip t-work unsure">Dashed outline</span></dt><dd>The status is assumed from older log lines, or there are no recent ones. Select the agent to see which.</dd>
     </dl>
     <p class="note">When it runs on your PC, Agent Office only reads files there and never calls an AI model, so it uses none of your subscription usage, and it sends nothing over the internet.</p>
   </div>
@@ -144,8 +147,22 @@
 <script src="js/status.js"></script>
 <script src="js/org.js"></script>
 <script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/team.js"></script>
+<script src="js/queue.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/overlay.js"></script>
+<script src="js/manager.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/scene-kit.js"></script>
+<script src="js/scene-room.js"></script>
+<script src="js/scene-furniture.js"></script>
+<script src="js/scene-screens.js"></script>
+<script src="js/scene-people.js"></script>
+<script src="js/scene-camera.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/live.js"></script>
 <script src="js/main.js"></script>
