@@ -16,12 +16,16 @@ if('IntersectionObserver' in window)new IntersectionObserver(es=>{inView=es[es.l
 // Frames a second, whatever the screen's refresh rate: 60, or 24 in low-power mode, or 30 while you work in another window.
 // Nothing is drawn while the office is scrolled out of view, and browsers stop the loop for hidden tabs and minimised windows.
 const frameTime=()=>SET.lowPower?1000/24:document.hasFocus()?1000/60:1000/30;
+// Without a graphics card, drawing can take all the time there is, and buttons stop answering. When the page falls
+// behind, drawing therefore rests for three times as long as the delay, at most two seconds.
+let restUntil=0;
 function updateTitle(){const n=openReqs().length,tt=(n?'('+n+') ':'')+'Agent Office';if(document.title!==tt)document.title=tt;}
 const nextFrame=()=>COMPACT?setTimeout(()=>frame(performance.now()),100):requestAnimationFrame(frame);
 function frame(now){
+  if(now-last>150)restUntil=now+Math.min(2000,(now-last)*3);
   const raw=Math.min(.1,(now-last)/1000),dt=paused?0:raw*speed;last=now;
   let rem=dt;while(rem>1e-6){const step=Math.min(.033,rem);if(!CALM)st+=step;for(const a of agents.slice())update(a,step);rem-=step;}
-  if(renderer&&(inView||!shown)&&now-lastDraw>=frameTime()-2){renderFrame(Math.min(.25,(now-(lastDraw||now))/1000)*(paused?0:speed),now);overlay();lastDraw=now;if(!shown){$('load').hidden=true;shown=true;}}
+  if(renderer&&(inView||!shown)&&(now>=restUntil||!shown)&&now-lastDraw>=frameTime()-2){renderFrame(Math.min(.25,(now-(lastDraw||now))/1000)*(paused?0:speed),now);overlay();lastDraw=now;if(!shown){$('load').hidden=true;shown=true;}}
   if(now-lastUI>250){
     if(!LIVE)demoDeadlines();
     refreshPeople();if(LIVE)for(const a of team())drive(a);

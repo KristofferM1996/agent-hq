@@ -41,6 +41,7 @@ A review of 2.4.0 found faults in privacy, log reading and the page. They are fi
 ### Behind the scenes
 
 - `ui.js` and `scene.js` are split into smaller files. People in the 3D office share shapes, so helpers leave nothing behind on the graphics card.
+- Without a graphics card, the 3D office is drawn less often, so buttons answer at once.
 - Drawing slows down when you work in another window, and logs are read when Windows reports a change, with fewer regular checks.
 - The browser tests draw in low-power mode, which makes them faster and steadier.
 - GitHub Actions runs static checks, the unit tests on Node.js 22 and 24, and the browser tests before the demo is published.
