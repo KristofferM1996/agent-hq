@@ -22,6 +22,10 @@ const SLOTS=[['R',3],['R',6],['L',2],['L',5],['L',10]];
 const SET={sound:true,doneChime:false,desktop:false,names:true,lowPower:false,lang:'en'};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('agentOffice.prefs.v1')||'{}'));}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('agentOffice.prefs.v1',JSON.stringify(SET));}catch(e){}};
+// The browser stores preferences in the background, and a page that loads again at once can read them too early.
+// reloadPage therefore sends them along with the reload.
+const reloadPage=()=>{try{history.replaceState({prefs:{...SET}},'');}catch(e){}location.reload();};
+if(history.state&&history.state.prefs){Object.assign(SET,history.state.prefs);savePrefs();history.replaceState(null,'');}
 
 // Organisation config: from the connector in live mode, saved in this browser in the demo.
 const DEMO_SAMPLE={
