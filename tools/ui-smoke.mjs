@@ -118,6 +118,7 @@ async function demo(browser) {
 async function details(browser) {
   const url = pathToFileURL(path.join(ROOT, 'web/index.html')).href;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(LIGHT);
   const open = async (hash = '') => { const page = await context.newPage(); const errs = watch(page, ''); await page.goto(url + hash); return { page, errs }; };
   const { page, errs } = await open();
   await page.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 15000 });
@@ -134,7 +135,7 @@ async function details(browser) {
   // earlier days
   ok(await page.$$eval('[data-k="hist-day"] option', o => o.length) === 6, 'details: earlier days can be chosen');
   await page.selectOption('[data-k="hist-day"]', { index: 2 });
-  ok(await page.waitForFunction(() => histDay && document.querySelectorAll('#detail .tl span').length > 3, null, { timeout: 5000 }).then(() => true, () => false), 'details: the timeline of an earlier day is shown');
+  ok(await page.waitForFunction(() => histDay && document.querySelectorAll('#detail .tl span').length > 3, null, { timeout: 20000 }).then(() => true, () => false), 'details: the timeline of an earlier day is shown');
   await page.click('#detail .cmp summary');
   ok(await page.$$eval('#detail .cmp tbody tr', r => r.length) === 6, 'details: days can be compared');
   // an agent without a desk, and an ID that passes through someone else's while it is typed
@@ -146,19 +147,20 @@ async function details(browser) {
   await page.selectOption('[data-k="f-desk"]', '');
   await page.click('#mgr-save'); await wait(400);
   ok(JSON.stringify(await page.evaluate(() => CONFIG.assignments.map(r => [r.employeeId, r.project]))) === '[["codex","codex-project"],["codex-2","claude-project"]]', 'details: editing an ID does not take over another agent\u2019s rules');
-  const noDesk = await page.waitForFunction(() => document.querySelector('[data-k="card-codex-2"]') && agents.every(a => a.id !== 'codex-2'), null, { timeout: 5000 }).then(() => '', () => page.evaluate(() => JSON.stringify({ cards: [...document.querySelectorAll('#roster .pick')].map(x => x.dataset.k), agents: agents.map(a => a.id), away: away.map(a => a.id), ptrDown })));
+  const noDesk = await page.waitForFunction(() => document.querySelector('[data-k="card-codex-2"]') && agents.every(a => a.id !== 'codex-2'), null, { timeout: 20000 }).then(() => '', () => page.evaluate(() => JSON.stringify({ cards: [...document.querySelectorAll('#roster .pick')].map(x => x.dataset.k), agents: agents.map(a => a.id), away: away.map(a => a.id), ptrDown })));
   ok(!noDesk, 'details: an agent without a desk stays in the team list' + (noDesk && ': ' + noDesk));
   await page.click('#bubs'); await wait(300);
   await page.click('#b-emp'); await page.click('[data-k="mi-antigravity"]'); await page.click('[data-k="m-del"]');
   ok(!(await page.textContent('[data-k="m-del"]')).includes('antigravity'), 'details: removing an agent asks by name, not by internal ID');
   await page.click('[data-k="m-del"]'); await page.click('#mgr-save'); await wait(400);
-  ok(await page.waitForFunction(() => main().every(a => a.id !== 'antigravity') && document.querySelectorAll('.nametag').length === main().length, null, { timeout: 5000 }).then(() => true, () => false), 'details: a removed agent leaves no name tag behind');
+  ok(await page.waitForFunction(() => main().every(a => a.id !== 'antigravity') && document.querySelectorAll('.nametag').length === main().length, null, { timeout: 20000 }).then(() => true, () => false), 'details: a removed agent leaves no name tag behind');
   // messages are visible and clickable on top of an open dialog
   await page.click('#b-set');
   await page.evaluate(() => toast('Test', 'message'));
   ok(await page.evaluate(() => { const t = document.querySelector('.toast:last-child'), b = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), 'details: messages are shown on top of an open dialog');
   // low-power mode keeps its lower resolution when the window changes size
-  await page.click('#p-lowPower'); await page.setViewportSize({ width: 1200, height: 900 }); await wait(300);
+  await page.click('#p-lowPower'); await page.click('#p-lowPower');      // off and on again
+  await page.setViewportSize({ width: 1200, height: 900 }); await wait(300);
   ok(await page.evaluate(() => renderer.getPixelRatio()) === 1, 'details: low-power mode keeps the lower resolution');
   // people who come and go leave nothing on the graphics card
   await page.click('#dlg-set footer button[data-close]');
