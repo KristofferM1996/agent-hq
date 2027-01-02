@@ -6,7 +6,7 @@ How Agent Office works, its security model, what has been verified and what hasn
 
 - **Without installing:** open [the demo](https://kristofferm1996.github.io/agent-office/), or `web/index.html` from the folder. It runs a demo with simulated activity and no server.
 - **Live:** follow [the user guide](docs/USER_GUIDE.md) on a Windows PC with Claude Code, Codex or Antigravity installed.
-- **Tests:** `npm test` (103 unit and server tests), `npm run check` (static checks) and `npm run test:ui` (browser checks, needs Playwright).
+- **Tests:** `npm test` (104 unit and server tests), `npm run check` and `npm run lint` (static checks; lint downloads ESLint with npx) and `npm run test:ui` (browser checks, needs Playwright).
 - **Self-check:** `node agent-office.js --doctor` prints what Agent Office finds on the PC, with nothing private in it.
 
 ## How it works
@@ -85,11 +85,12 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 | `server/hooks.js` | Hook install and removal, backups, restore |
 | `server/history.js` | Estimated activity timeline, daily totals, retention, deletion |
 | `server/discovery.js`, `watch.js`, `tailer.js`, `parsers/` | Finding, watching and reading logs |
-| `web/index.html`, `office.css`, `js/*.js` | The page: `core` (state), `i18n` (Norwegian), `sim` (movement), `ui` (shared helpers), `team`, `queue`, `panels`, `manager`, `settings`, `overlay` and `controls` (the parts of the page), `scene` and `scene-*` (3D), `live` (connector), `main` (loop) |
+| `web/index.html`, `office.css`, `js/*.js` | The page: `core` (state), `i18n` and `i18n-check` (Norwegian), `sim` (movement), `ui` (shared helpers), `team`, `queue`, `panels`, `manager`, `settings`, `overlay` and `controls` (the parts of the page), `scene` and `scene-*` (3D), `live` (connector), `main` (loop) |
 | `web/js/org.js`, `status.js` | Shared agent rules and statuses (browser and Node) |
 | `web/vendor/` | three.js r147 and two add-ons (MIT licence included) |
 | `test/` | `node:test` suites |
 | `tools/ui-smoke.mjs` | Browser smoke test and screenshots |
+| `eslint.config.js` | ESLint rules (`npm run lint`) |
 | `tools/check.js` | Static checks: syntax, clashing names, missing ids and translations |
 
 ## Verification
@@ -98,7 +99,7 @@ The connector listens on 127.0.0.1 only. Threats considered: another website in 
 
 First in a Linux container with Node 22 and headless Chromium. The automated tests and browser checks also pass on Windows 11 with Chrome.
 
-- **103 automated tests**, among them one or more for most of the faults found in the review of 2.4.0 (`test/regressions.test.js`):
+- **104 automated tests**, among them one or more for most of the faults found in the review of 2.4.0 (`test/regressions.test.js`):
   - Setup and uninstall through the real command line, in temporary folders. Uninstalling one copy leaves another copy's shortcuts alone.
   - Parsers for all three providers, including corrupt, partial, oversized and future-dated lines.
   - Tailing edge cases.

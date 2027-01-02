@@ -16,9 +16,9 @@ function initUI(){
     for(const q of DEMO_REQ)if(q.employeeId===a.id&&isOpen(q)){q.state='expired';q.note=tr('Replaced by a new demo action.');}if(a.sessions[0])a.sessions[0].pending=0;
     startAct(a);});
   // Messages move back out when their dialog closes, and a new language takes effect.
-  for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d.id==='dlg-set'&&(SET.lang==='no'?'no':'en')!==LANG)location.reload();});
+  for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toasts')))document.body.append($('toasts'));if(d.id==='dlg-set'&&(SET.lang==='no'?'no':'en')!==LANG)reloadPage();});
   $('b-compact').addEventListener('click',()=>{
-    if(COMPACT){history.replaceState(null,'',location.pathname+location.search);location.reload();return;}
+    if(COMPACT){history.replaceState(null,'',location.pathname+location.search);reloadPage();return;}
     const w=window.open(location.href.split('#')[0]+'#compact','agent-office-compact','popup,width=400,height=640');
     if(!w)toast(tr('Window blocked'),tr('Your browser blocked the small window. Allow pop-ups for this page and try again.'));});
   $('b-compact').textContent=COMPACT?tr('Full view'):tr('Compact view');document.body.classList.toggle('compact',COMPACT);

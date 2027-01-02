@@ -173,8 +173,11 @@ async function details(browser) {
   ok(grown === 0, `details: helpers leave no shapes behind on the graphics card (${grown})`);
   // Norwegian
   await page.click('#b-set'); await page.selectOption('#p-lang', 'no');
+  // The browser may not have finished storing the choice when the page loads again. Here it is removed, to be sure.
+  await page.evaluate(() => localStorage.clear());
   await Promise.all([page.waitForNavigation(), page.click('#dlg-set footer button[data-close]')]);
   await page.waitForSelector('#roster .card');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('agentOffice.prefs.v1') || '{}').lang) === 'no', 'details: the language is stored');
   ok(await page.textContent('#b-set') === 'Innstillinger' && await page.getAttribute('html', 'lang') === 'nb', 'details: the page can be shown in Norwegian');
   await wait(1200);
   const english = await page.evaluate(() => { const body = document.body.cloneNode(true); for (const x of body.querySelectorAll('script,#feed,.src,.lb')) x.remove(); return Object.keys(NO).filter(k => k.length > 12 && NO[k] !== k && body.textContent.includes(k)); });
@@ -350,11 +353,15 @@ async function live(browser) {
     // with reduced motion, people still get to where they should be
     await page.goto('about:blank');                 // frees the processor for the next page
     const calm = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 900, height: 700 } });
-    await calm.addInitScript(LIGHT);
+    await calm.addInitScript(() => localStorage.setItem('agentOffice.prefs.v1', JSON.stringify({ lowPower: true, lang: 'no' })));
     await calm.goto(`http://127.0.0.1:${port}/`);
     await calm.waitForFunction(() => document.getElementById('load').hidden && STATE, null, { timeout: 15000 });
     await wait(1200);
     ok(await calm.evaluate(() => LIVE && agents.every(a => !a.mq.length) && main().some(a => a.act && a.act.k !== 'off')), 'live: with reduced motion the office follows along, without walking');
+    await calm.click('#b-set'); await calm.click('#set-body button:has-text("Kjør selvsjekk")');
+    await calm.waitForSelector('#doc-text', { timeout: 15000 });
+    const no = await calm.textContent('#doc-text');
+    ok(/^Selvsjekk av Agent Office/.test(no) && /økt\(er\) de siste 7 dagene/.test(no) && !/session\(s\)|Data folder/.test(no), 'live: the self-check is shown in Norwegian');
     await calm.close();
     ok(errs.length === 0, 'live: no errors and no requests to other sites' + (errs.length ? '\n        ' + errs.join('\n        ') : ''));
   } finally {

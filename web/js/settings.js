@@ -5,7 +5,7 @@ async function runDoctor(){
   const body=$('doc-body');body.replaceChildren(h('p',{class:'note',text:tr('Checking…')}));$('doc-note').textContent='';$('dlg-doc').showModal();
   const j=await api('GET','/api/doctor');
   if(!j.ok){body.replaceChildren(h('p',{class:'note',text:tr('The self-check could not run: {why}',{why:j.error||tr('no answer from the connector')})}));return;}
-  body.replaceChildren(h('p',{class:'note',text:tr('Your user folder is shown as ~. The report has no prompts, commands, file names or project names, so you can send it for troubleshooting.')}),h('pre',{class:'args docrep',id:'doc-text',tabindex:'0'},j.text));
+  body.replaceChildren(h('p',{class:'note',text:tr('Your user folder is shown as ~. The report has no prompts, commands, file names or project names, so you can send it for troubleshooting.')}),h('pre',{class:'args docrep',id:'doc-text',tabindex:'0'},LANG==='no'?reportText(j):j.text));
   $('doc-note').textContent=j.problems||j.warnings?tr('{n} problem(s), {m} warning(s)',{n:j.problems,m:j.warnings}):tr('Everything Agent Office needs is in place.');
 }
 async function exportSamples(btn){
@@ -20,7 +20,7 @@ const deletedText=out=>out.ok?tr('Files removed: {n}.',{n:out.deleted}):out.left
 function langField(){
   const el=h('select',{id:'p-lang'},h('option',{value:'en',text:'English'}),h('option',{value:'no',text:'Norsk'}));el.value=SET.lang==='no'?'no':'en';
   el.addEventListener('change',()=>{SET.lang=el.value;savePrefs();});
-  return field(tr('Language'),el,tr('Changes when you close Settings. Log text and the self-check stay in their own language.'));
+  return field(tr('Language'),el,tr('Changes when you close Settings. Text from logs stays as it is.'));
 }
 function openSettings(){
   SEDIT=ORG.clone(CONFIG);

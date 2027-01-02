@@ -119,7 +119,7 @@ Activity history is kept for 7 days by default (Settings → History, 1 to 365 d
 
 ### Settings for this browser
 
-Sounds, desktop notifications (only when the tab is in the background), name tags and **low-power mode** (24 frames a second, no shadows, lower resolution) are saved in your browser. So is the **language**, English or Norwegian. Log text and the self-check are not translated.
+Sounds, desktop notifications (only when the tab is in the background), name tags and **low-power mode** (24 frames a second, no shadows, lower resolution) are saved in your browser. So is the **language**, English or Norwegian. Text from logs is not translated, and the self-check is translated on the page but not on the command line.
 
 ## What's connected
 

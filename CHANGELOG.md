@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.1
+
+- The self-check in Settings is shown in Norwegian when the page is.
+- The countdown in the demo no longer flickers between two numbers while it is paused.
+- Changing the language can no longer lose the choice, or your other settings for this browser, when the page loads again.
+- ESLint runs in GitHub Actions, and what it found is tidied up.
+
 ## 2.5.0
 
 A review of 2.4.0 found faults in privacy, log reading and the page. They are fixed here, each with a test where it could be tested automatically.
@@ -35,7 +42,7 @@ A review of 2.4.0 found faults in privacy, log reading and the page. They are fi
 - Statuses that are assumed, or have no recent log lines behind them, have a dashed outline.
 - The timeline can show earlier days, and **Compare days** puts them side by side.
 - **Compact view:** the team and the queue in a small window.
-- Norwegian, under Settings → This browser. Names, roles you have written, log content and the self-check are not translated.
+- Norwegian, under Settings → This browser. Names, roles you have written and log content are not translated.
 - A message on the page when history, the decision log or settings can't be saved.
 
 ### Behind the scenes

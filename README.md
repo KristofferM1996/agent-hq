@@ -43,6 +43,7 @@ The [user guide](docs/USER_GUIDE.md) covers the first run, agents, approvals, pr
 ## Tests
 
 - `npm test` runs the unit and server tests, and `npm run check` the static checks (Node.js 22 or newer, no dependencies).
+- `npm run lint` runs ESLint, which npx downloads the first time. Agent Office itself never needs it.
 - `npm run test:ui` runs the browser smoke test if Playwright with Chromium is available. Add `-- --shots docs/screenshots` to refresh the screenshots.
 - GitHub Actions runs all of them, also in a browser, and publishes the `web` folder as the demo when they pass.
 

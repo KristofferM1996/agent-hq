@@ -12,7 +12,6 @@ const { discover } = require('../server/discovery');
 const { Tailer } = require('../server/tailer');
 const { History } = require('../server/history');
 const { ApprovalQueue } = require('../server/approvals');
-const { SessionStore } = require('../server/sessions');
 const hooks = require('../server/hooks');
 const samples = require('../server/samples');
 const employees = require('../server/employees');

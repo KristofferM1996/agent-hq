@@ -1,6 +1,6 @@
 // Agent Office 3D office: floor, walls, windows, door, strategy screen, clocks and pictures.
 function buildRoom(scene,kit){
-const{M,BASIC,RBG,mk,bx,grp,wallGrp,ctex,cyl,WHITE,GRAPH,BLACK,CHROME,FRAME,LEATHER,NAVY}=kit;
+const{M,BASIC,mk,bx,grp,ctex,cyl,WHITE,BLACK,CHROME,FRAME}=kit;
 /* ---- floor slab ---- */
 const floorTex=ctex(W*100,D*100,(x,w,h)=>{
   x.fillStyle='#8e949d';x.fillRect(0,0,w,h);
@@ -82,7 +82,7 @@ const clocks=[];
 [[.55,-5],[1.15,0],[1.75,9]].forEach(([z,off])=>{
   const g=grp(.02,z,Math.PI/2,scene,2.3);
   mk(new THREE.CircleGeometry(.17,40),M('#fbfbfc',.4),0,0,.005,g,false);
-  const rim=mk(new THREE.TorusGeometry(.17,.016,10,40),FRAME,0,0,.01,g,false);
+  mk(new THREE.TorusGeometry(.17,.016,10,40),FRAME,0,0,.01,g,false);
   for(let i=0;i<12;i++){const tk=mk(new THREE.BoxGeometry(.008,.03,.004),BLACK,Math.sin(i/12*Math.PI*2)*.14,Math.cos(i/12*Math.PI*2)*.14,.009,g,false);tk.rotation.z=-i/12*Math.PI*2;}
   const hg=new THREE.BoxGeometry(.014,.09,.004);hg.translate(0,.04,0);const mg=new THREE.BoxGeometry(.009,.13,.004);mg.translate(0,.06,0);
   const hh=mk(hg,BLACK,0,0,.014,g,false),mh=mk(mg,BLACK,0,0,.017,g,false);
