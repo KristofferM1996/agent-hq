@@ -47,6 +47,9 @@ test('every line of the self-check is translated, whatever it finds', async () =
 
   // the lines that depend on the machine
   seen.add('Agent Office 2.5.1, Node.js 18.1.0 (needs 22 or newer), Windows_NT 10 x64');
+  // shortcuts are checked on Windows only
+  for (const x of ['The shortcuts could not be checked.', 'Desktop shortcut present; start with Windows on.', 'Desktop shortcut not found; start with Windows off.',
+    'Desktop shortcut points to another folder (run Setup again); start with Windows on, but for another folder (run Setup again).']) seen.add(x);
   seen.add('Claude Code hooks are not installed (optional: needed to see and answer permission requests).');
   const missing = [...seen].filter(s => checkLine(s) == null);
   assert.deepEqual(missing, []);
