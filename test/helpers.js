@@ -4,7 +4,10 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 
-function tmpdir(name = 'hq') { return fs.mkdtempSync(path.join(os.tmpdir(), `agent-office-${name}-`)); }
+// Temporary folders, removed when the test file is done.
+const made = [];
+function tmpdir(name = 'office') { const d = fs.mkdtempSync(path.join(os.tmpdir(), `agent-office-${name}-`)); made.push(d); return d; }
+process.on('exit', () => { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3 }); } catch { } });
 
 // Paths for an isolated, empty set of provider folders.
 function fakePaths() {

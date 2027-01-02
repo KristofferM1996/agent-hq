@@ -20,7 +20,7 @@
   };
   // When an agent has several sessions, the most urgent status wins.
   const ORDER = ['waiting', 'blocked', 'testing', 'implementing', 'researching', 'planning', 'working', 'completed', 'idle', 'unknown', 'disconnected'];
-  const TIMING = { BLOCKED_AFTER: 2 * 60e3, COMPLETED_FOR: 10 * 60e3, STALE_AFTER: 15 * 60e3 };
+  const TIMING = { BLOCKED_AFTER: 2 * 60e3, COMPLETED_FOR: 10 * 60e3, STALE_AFTER: 15 * 60e3, FRESH_FOR: 60e3 };
   const TEST_CMD = /\b(test|tests|pytest|jest|vitest|mocha|phpunit|rspec|cargo\s+test|go\s+test|dotnet\s+test|lint|eslint|ruff|flake8|pylint|mypy|tsc|typecheck|type-check|build)\b/i;
 
   // The status a single activity points to, before time is taken into account.
@@ -31,7 +31,7 @@
       case 'read': case 'web': return 'researching';
       case 'edit': return 'implementing';
       case 'run': return TEST_CMD.test(label || '') ? 'testing' : 'working';
-      case 'react': return 'testing';
+      case 'react': return /\btests?\b/i.test(label || '') ? 'testing' : 'working';
       case 'ask': return 'waiting';
       case 'done': return 'completed';
       case 'idle': return 'idle';
@@ -53,6 +53,25 @@
     return age >= TIMING.STALE_AFTER ? 'unknown' : base;
   }
 
+  // How sure a status is. 'confirmed': the log or a hook says so right now. 'assumed': worked out from older lines,
+  // or from silence. 'missing': there is nothing recent in the log to go by.
+  function certainty(s, now) {
+    if (s && s.pending > 0) return 'confirmed';
+    const status = sessionStatus(s, now);
+    if (status === 'unknown' || status === 'disconnected') return 'missing';
+    if (status === 'completed' || status === 'idle') return 'confirmed';      // the log says that the work ended or was stopped
+    if (status === 'blocked' || s.kind === 'ask') return 'assumed';
+    return now - s.ts < TIMING.FRESH_FOR ? 'confirmed' : 'assumed';
+  }
+
+  // Statuses as they are drawn on a timeline, and the time spent in each of a day's pieces: [[bucket, from, to], …]
+  const BUCKET = { working: 'active', planning: 'active', researching: 'active', implementing: 'active', testing: 'active', waiting: 'waiting', blocked: 'blocked', completed: 'idle', idle: 'idle', unknown: 'off', disconnected: 'off' };
+  function sumDay(pieces) {
+    const sum = { active: 0, waiting: 0, blocked: 0, idle: 0 };
+    for (const [b, from, to] of pieces) if (b in sum && to > from) sum[b] += to - from;
+    return sum;
+  }
+
   function combine(statuses) {
     let best = 'disconnected';
     for (const s of statuses) if (ORDER.indexOf(s) !== -1 && ORDER.indexOf(s) < ORDER.indexOf(best)) best = s;
@@ -61,5 +80,5 @@
 
   const label = s => (STATUS[s] || STATUS.unknown).label;
   const tone = s => (STATUS[s] || STATUS.unknown).tone;
-  return { STATUS, ORDER, TIMING, TEST_CMD, activityStatus, sessionStatus, combine, label, tone };
+  return { STATUS, ORDER, TIMING, TEST_CMD, activityStatus, sessionStatus, certainty, combine, BUCKET, sumDay, label, tone };
 });

@@ -6,18 +6,19 @@
 const fs = require('fs');
 const path = require('path');
 const { cleanId } = require('./employees');
+const { writeTextAtomic } = require('./config');
 
 const FILE_RE = /^decisions-(\d{4})-(\d{2})\.jsonl$/;
 
 class DecisionLog {
-  constructor(dataDir, clock = Date.now) { this.dir = path.join(dataDir, 'decisions'); this.clock = clock; }
+  constructor(dataDir, clock = Date.now) { this.dir = path.join(dataDir, 'decisions'); this.clock = clock; this.error = ''; }
   file(t) { const d = new Date(t); return path.join(this.dir, `decisions-${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}.jsonl`); }
   _files() { try { return fs.readdirSync(this.dir).filter(f => FILE_RE.test(f)).sort(); } catch { return []; } }
 
   record(entry) {
     const e = { at: this.clock(), ...entry };
-    try { fs.mkdirSync(this.dir, { recursive: true }); fs.appendFileSync(this.file(e.at), JSON.stringify(e) + '\n'); return e; }
-    catch { return null; }
+    try { fs.mkdirSync(this.dir, { recursive: true }); fs.appendFileSync(this.file(e.at), JSON.stringify(e) + '\n'); this.error = ''; return e; }
+    catch (err) { this.error = err.code || err.message; return null; }
   }
 
   // Newest first. A damaged line is skipped, never fatal.
@@ -53,17 +54,15 @@ class DecisionLog {
         try {
           const lines = fs.readFileSync(full, 'utf8').split('\n').filter(l => l.trim());
           const keep = lines.filter(l => { try { return JSON.parse(l).at >= cutoff; } catch { return false; } });
-          if (keep.length !== lines.length) {
-            const tmp = `${full}.tmp-${process.pid}`;
-            fs.writeFileSync(tmp, keep.map(l => l + '\n').join(''));
-            fs.renameSync(tmp, full);
-          }
+          if (keep.length !== lines.length) writeTextAtomic(full, keep.map(l => l + '\n').join(''));
         } catch { }
       }
     }
     return removed;
   }
 
+  // Returns how many files were deleted. Files that could not be deleted are still listed by left().
+  left() { return this._files().length; }
   deleteAll() {
     let n = 0;
     for (const f of this._files()) { try { fs.unlinkSync(path.join(this.dir, f)); n++; } catch { } }

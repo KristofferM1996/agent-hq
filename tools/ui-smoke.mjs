@@ -12,7 +12,11 @@ import { spawn } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let chromium;
-try { ({ chromium } = require('playwright')); } catch { console.log('Playwright is not installed, so the browser smoke test was skipped.'); process.exit(0); }
+try { ({ chromium } = require('playwright')); } catch {
+  // On a PC the test is optional. In GitHub Actions a missing browser must not look like a passed test.
+  console.log(`Playwright is not installed, so the browser smoke test ${process.env.CI ? 'could not run' : 'was skipped'}.`);
+  process.exit(process.env.CI ? 1 : 0);
+}
 const { createApp } = require(path.join(ROOT, 'server/app.js'));
 
 const args = process.argv.slice(2);
@@ -28,12 +32,15 @@ const shot = async (page, name, opts = {}) => { if (SHOTS) await page.screenshot
 function watch(page, allowHost) {
   const errs = [];
   page.on('pageerror', e => errs.push('page error: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text() + ' ' + m.location().url)) errs.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   page.on('request', r => { const u = new URL(r.url()); if (!['file:', 'data:', 'blob:'].includes(u.protocol) && u.host !== allowHost) errs.push('external request: ' + r.url()); });
   return errs;
 }
 
 // Software rendering at 2x is very slow here. After the 3D screenshots, low-power mode keeps clicks responsive.
+// The tests draw the 3D office without a graphics card, which is slow, so they use low-power mode. Screenshots don't.
+const LIGHT = () => { try { if (!localStorage.getItem('agentOffice.prefs.v1')) localStorage.setItem('agentOffice.prefs.v1', JSON.stringify({ lowPower: true })); } catch { } };
+const light = page => SHOTS ? null : page.addInitScript(LIGHT);
 const lighten = page => SHOTS ? page.evaluate(() => { SET.lowPower = true; applyLow(); }) : null;
 // A slow screenshot can outlast the 20-second confirmation. Then wait for it to lapse and confirm again, quickly.
 async function confirmFresh(page) {
@@ -47,7 +54,7 @@ async function confirmFresh(page) {
 /* ---------------- demo ---------------- */
 async function demo(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
-  await page.addInitScript(DAY);
+  await page.addInitScript(DAY); await light(page);
   const errs = watch(page, '');
   await page.goto(pathToFileURL(path.join(ROOT, 'web/index.html')).href);
   await page.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 15000 });
@@ -105,6 +112,81 @@ async function demo(browser) {
   await page.evaluate(() => localStorage.clear());
   ok(errs.length === 0, 'demo: no errors and no requests to other sites' + (errs.length ? '\n        ' + errs.join('\n        ') : ''));
   await page.close();
+}
+
+/* ---------------- demo: faults found in the review of 2.4.0, and what came with 2.5.0 ---------------- */
+async function details(browser) {
+  const url = pathToFileURL(path.join(ROOT, 'web/index.html')).href;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const open = async (hash = '') => { const page = await context.newPage(); const errs = watch(page, ''); await page.goto(url + hash); return { page, errs }; };
+  const { page, errs } = await open();
+  await page.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 15000 });
+  ok(await page.$eval('#roster', el => !el.querySelector('button button, [role=button] button')), 'details: no button inside another button in the team list');
+  // pausing stops the time limit
+  await page.click('#g-go');
+  await page.waitForSelector('#qlist .req.open [data-exp]', { timeout: 20000 });
+  await page.evaluate(() => { const a = main().find(x => x.act.k === 'ask'); a.mq = []; a.x = a.target.p[0]; a.y = a.target.p[1]; });
+  await wait(1500); await page.click('#play'); await wait(600);
+  const left = () => page.textContent('#qlist .req.open [data-exp]');
+  const t0 = await left(); await wait(2500);
+  ok(/^\d+s left$/.test(t0) && await left() === t0, 'details: the time limit stands still while the demo is paused');
+  await page.click('#play');
+  // earlier days
+  ok(await page.$$eval('[data-k="hist-day"] option', o => o.length) === 6, 'details: earlier days can be chosen');
+  await page.selectOption('[data-k="hist-day"]', { index: 2 });
+  ok(await page.waitForFunction(() => histDay && document.querySelectorAll('#detail .tl span').length > 3, null, { timeout: 5000 }).then(() => true, () => false), 'details: the timeline of an earlier day is shown');
+  await page.click('#detail .cmp summary');
+  ok(await page.$$eval('#detail .cmp tbody tr', r => r.length) === 6, 'details: days can be compared');
+  // an agent without a desk, and an ID that passes through someone else's while it is typed
+  await page.click('#b-emp'); await page.click('[data-k="mi-codex"]'); await page.click('[data-k="r-add"]');
+  await page.fill('#mgr-body .rule input', 'codex-project');
+  await page.click('[data-k="mi-claude-code"]'); await page.click('[data-k="r-add"]');
+  await page.fill('#mgr-body .rule input', 'claude-project');
+  await page.fill('[data-k="f-id"]', ''); await page.type('[data-k="f-id"]', 'codex-2');
+  await page.selectOption('[data-k="f-desk"]', '');
+  await page.click('#mgr-save'); await wait(400);
+  ok(JSON.stringify(await page.evaluate(() => CONFIG.assignments.map(r => [r.employeeId, r.project]))) === '[["codex","codex-project"],["codex-2","claude-project"]]', 'details: editing an ID does not take over another agent\u2019s rules');
+  const noDesk = await page.waitForFunction(() => document.querySelector('[data-k="card-codex-2"]') && agents.every(a => a.id !== 'codex-2'), null, { timeout: 5000 }).then(() => '', () => page.evaluate(() => JSON.stringify({ cards: [...document.querySelectorAll('#roster .pick')].map(x => x.dataset.k), agents: agents.map(a => a.id), away: away.map(a => a.id), ptrDown })));
+  ok(!noDesk, 'details: an agent without a desk stays in the team list' + (noDesk && ': ' + noDesk));
+  await page.click('#bubs'); await wait(300);
+  await page.click('#b-emp'); await page.click('[data-k="mi-antigravity"]'); await page.click('[data-k="m-del"]');
+  ok(!(await page.textContent('[data-k="m-del"]')).includes('antigravity'), 'details: removing an agent asks by name, not by internal ID');
+  await page.click('[data-k="m-del"]'); await page.click('#mgr-save'); await wait(400);
+  ok(await page.waitForFunction(() => main().every(a => a.id !== 'antigravity') && document.querySelectorAll('.nametag').length === main().length, null, { timeout: 5000 }).then(() => true, () => false), 'details: a removed agent leaves no name tag behind');
+  // messages are visible and clickable on top of an open dialog
+  await page.click('#b-set');
+  await page.evaluate(() => toast('Test', 'message'));
+  ok(await page.evaluate(() => { const t = document.querySelector('.toast:last-child'), b = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), 'details: messages are shown on top of an open dialog');
+  // low-power mode keeps its lower resolution when the window changes size
+  await page.click('#p-lowPower'); await page.setViewportSize({ width: 1200, height: 900 }); await wait(300);
+  ok(await page.evaluate(() => renderer.getPixelRatio()) === 1, 'details: low-power mode keeps the lower resolution');
+  // people who come and go leave nothing on the graphics card
+  await page.click('#dlg-set footer button[data-close]');
+  await page.click('#play'); await wait(300);      // paused, so nobody else shows something new meanwhile
+  const grown = await page.evaluate(async () => {
+    const turn = async () => { const s = { id: 'x', sub: true, tie: '#123456', hair: '#2b1d14', hs: 'short', skin: '#e9b994', ...body0(), x: 6, y: 6, q: [], act: { k: 'read', label: '', d: 1 } }; hooks.add(s); renderFrame(0, performance.now()); hooks.remove(s); };
+    await turn(); await turn();
+    const before = renderer.info.memory.geometries; for (let i = 0; i < 10; i++) await turn();
+    return renderer.info.memory.geometries - before; });
+  ok(grown === 0, `details: helpers leave no shapes behind on the graphics card (${grown})`);
+  // Norwegian
+  await page.click('#b-set'); await page.selectOption('#p-lang', 'no');
+  await Promise.all([page.waitForNavigation(), page.click('#dlg-set footer button[data-close]')]);
+  await page.waitForSelector('#roster .card');
+  ok(await page.textContent('#b-set') === 'Innstillinger' && await page.getAttribute('html', 'lang') === 'nb', 'details: the page can be shown in Norwegian');
+  await wait(1200);
+  const english = await page.evaluate(() => { const body = document.body.cloneNode(true); for (const x of body.querySelectorAll('script,#feed,.src,.lb')) x.remove(); return Object.keys(NO).filter(k => k.length > 12 && NO[k] !== k && body.textContent.includes(k)); });
+  ok(!english.length, 'details: no English left over in Norwegian' + (english.length ? ': ' + english.join(' | ') : ''));
+  await page.close();
+  // compact view
+  const c = await open('#compact');
+  await c.page.waitForSelector('#roster .card');
+  ok(await c.page.isHidden('#room') && await c.page.isVisible('#queue') && await c.page.evaluate(() => renderer === null), 'details: the compact view shows the team and the queue, without 3D');
+  await c.page.setViewportSize({ width: 380, height: 640 });
+  ok(await c.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'details: the compact view fits a small window');
+  await c.page.evaluate(() => localStorage.clear());
+  ok(!errs.length && !c.errs.length, 'details: no errors' + [...errs, ...c.errs].map(e => '\n        ' + e).join(''));
+  await context.close();
 }
 
 /* ---------------- live ---------------- */
@@ -166,7 +248,7 @@ async function live(browser) {
   const app = createApp({ paths, port, appDir: ROOT, approvalTtlMs: 90e3, log: () => { } });
   await new Promise(r => app.start(r));
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
-  await page.addInitScript(DAY);
+  await page.addInitScript(DAY); await light(page);
   const errs = watch(page, `localhost:${port}`);
   try {
     await page.goto(`http://localhost:${port}/`);
@@ -263,6 +345,15 @@ async function live(browser) {
     ok(made.length === 1 && /"claude-code"/.test(sample) && /"confidentialOrExcluded": [1-9]/.test(sample) && !/private.reply|draft the private|demo-api|rate-limit|payments|C:\\\\code/i.test(sample), 'live: anonymised samples are saved with no content, and the advisor’s confidential session is left out');
     for (const f of made) fs.rmSync(path.join(ROOT, 'diagnostics', f));
     await page.keyboard.press('Escape');
+    // with reduced motion, people still get to where they should be
+    await page.goto('about:blank');                 // frees the processor for the next page
+    const calm = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 900, height: 700 } });
+    await calm.addInitScript(LIGHT);
+    await calm.goto(`http://127.0.0.1:${port}/`);
+    await calm.waitForFunction(() => document.getElementById('load').hidden && STATE, null, { timeout: 15000 });
+    await wait(1200);
+    ok(await calm.evaluate(() => LIVE && agents.every(a => !a.mq.length) && main().some(a => a.act && a.act.k !== 'off')), 'live: with reduced motion the office follows along, without walking');
+    await calm.close();
     ok(errs.length === 0, 'live: no errors and no requests to other sites' + (errs.length ? '\n        ' + errs.join('\n        ') : ''));
   } finally {
     await page.close();
@@ -273,7 +364,9 @@ async function live(browser) {
 
 // UI_BROWSER=chrome uses the Chrome that is already installed, instead of Playwright's own Chromium.
 const browser = await chromium.launch(process.env.UI_BROWSER ? { channel: process.env.UI_BROWSER, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
-try { await demo(browser); await live(browser); }
+// PART=demo, details or live runs one part, so they can run side by side.
+const parts = { demo, details, live };
+try { for (const [name, run] of Object.entries(parts)) if (!process.env.PART || process.env.PART === name) await run(browser); }
 catch (e) { failures++; console.log('FAIL  ' + (e && e.stack || e)); }
 finally { await browser.close(); }
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll browser checks passed.');

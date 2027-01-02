@@ -1,5 +1,50 @@
 # Changelog
 
+## 2.5.0
+
+A review of 2.4.0 found faults in privacy, log reading and the page. They are fixed here, each with a test where it could be tested automatically.
+
+**Node.js 22 or newer is now needed.** Older versions no longer get security updates and were never tested here.
+
+### Privacy and safety
+
+- Long logs no longer lose their project at start, so excluded and confidential projects stay hidden. Until the folder of a session is known, its content is hidden whenever you have privacy rules.
+- Requests from a session you exclude leave the queue, and a confidential request stays confidential after its session is forgotten.
+- Log samples also hide values glued to short options (`-pSecret`) and names deep inside tool input.
+- A backup of Claude Code settings without a valid checksum is not restored.
+- An empty settings request can't overwrite your settings. If saved settings are damaged, privacy mode is on until you save again.
+- The page token in an address works only for the event stream.
+
+### Fixed
+
+- Older Codex sessions that you continue are found again, and a Codex helper is no longer finished before it is.
+- Open requests are always shown, also when there are more than a hundred newer ones.
+- Replaced log files are read from the start. One oversized line counts once.
+- Unassigning a session works when a project rule matched it, and a new project rule replaces the old one. Open requests follow.
+- Antigravity sessions learn their project from the files they use.
+- An approval counts as confirmed only by activity after it was delivered.
+- A bad address or a closed browser window can't stop the connector, and æ, ø, å and emoji survive when a message arrives in pieces.
+- `--port` is checked, and a busy port is reported as busy instead of "already running".
+- With reduced motion on, the live office is no longer frozen. People change places without walking.
+- Agents without a desk, and their sessions, are in the team list.
+- Low-power mode keeps its lower resolution. Messages are shown on top of open dialogs. The demo's time limit stops while it is paused.
+- Editing an agent's internal ID can't take over another agent's rules.
+
+### New
+
+- Statuses that are assumed, or have no recent log lines behind them, have a dashed outline.
+- The timeline can show earlier days, and **Compare days** puts them side by side.
+- **Compact view:** the team and the queue in a small window.
+- Norwegian, under Settings → This browser. Names, roles you have written, log content and the self-check are not translated.
+- A message on the page when history, the decision log or settings can't be saved.
+
+### Behind the scenes
+
+- `ui.js` and `scene.js` are split into smaller files. People in the 3D office share shapes, so helpers leave nothing behind on the graphics card.
+- Drawing slows down when you work in another window, and logs are read when Windows reports a change, with fewer regular checks.
+- The browser tests draw in low-power mode, which makes them faster and steadier.
+- GitHub Actions runs static checks, the unit tests on Node.js 22 and 24, and the browser tests before the demo is published.
+
 ## 2.4.0
 
 - The demo is published as a web page. It says what the office shows, and one button brings you a request to approve or deny.

@@ -26,4 +26,14 @@ function removeOwn(appDir) {
   } catch { return 0; }
 }
 
-module.exports = { create, removeOwn };
+// Where the shortcuts point: 'here' (this copy), 'other' or 'none'. Windows is asked for the folders, as they can be on OneDrive.
+function status(appDir) {
+  if (process.platform !== 'win32') return null;
+  try {
+    const out = powershell(`[Console]::OutputEncoding=[Text.Encoding]::UTF8;$w=New-Object -ComObject WScript.Shell;foreach($f in (${folder('Desktop')}),(${folder('Startup')})){` +
+      `$p=Join-Path $f 'Agent Office.lnk';if(Test-Path -LiteralPath $p){if($w.CreateShortcut($p).WorkingDirectory -eq ${q(appDir)}){'here'}else{'other'}}else{'none'}}`).trim().split(/\s+/);
+    return out.length === 2 ? { Desktop: out[0], Startup: out[1] } : null;
+  } catch { return null; }
+}
+
+module.exports = { create, removeOwn, status };

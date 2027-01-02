@@ -30,6 +30,9 @@ function applyEmp(a,e){const ap=e.appearance;a.emp=e;a.name=dname(e);a.role=e.ro
 const me={id:'founder',sub:false,...body0(),x:10.6,y:9.42,hd:0,sitAmt:1,seatSpot:{seat:'desk',p:[10.6,9.42],so:[0,.3]},act:{k:'boss',label:''},nodUntil:0};
 applyEmp(me,founder());me.look=JSON.stringify(founder().appearance);
 const agents=[];
+// Agents without a desk are not in the office, but they are in the team list with their sessions.
+const away=[];
+const team=()=>[...main(),...away],person=id=>team().find(a=>a.id===id);
 const main=()=>agents.filter(a=>!a.sub),byId=id=>agents.find(a=>a.id===id);
 function newAgent(e){
   const a={id:e.id,sub:false,...body0(),q:[],sessions:[],live:LIVE,conn:false,hist:[],files:new Map(),workS:0,idleS:0,acts:0,tl:[],look:JSON.stringify(e.appearance)};
@@ -210,10 +213,12 @@ function finish(a){
 function arrive(a){
   if(a.act&&a.act.k==='leave'){release(a);agents.splice(agents.indexOf(a),1);hooks.remove(a);if(!a.parent.live)log(a.parent,'helper finished','Explore finished');}
 }
+// Straight to the place they are going, for reduced motion.
+function jump(a){const sp=a.target;a.mq=[];a.v=0;if(!sp)return;a.x=sp.p[0];a.y=sp.p[1];a.hd=FA[sp.f];a.seatSpot=sp.seat?sp:null;a.sitAmt=sp.seat?1:0;if(sp.seat)a.lastSeat=sp;arrive(a);}
 function update(a,dt){
   a.turning=0;
   if(a.lastSeat&&!a.seatSpot&&Math.hypot(a.x-a.lastSeat.p[0],a.y-a.lastSeat.p[1])>2.5)a.lastSeat=null;
-  if(a.mq.length){move(a,dt);return;}
+  if(a.mq.length){if(CALM)jump(a);else move(a,dt);return;}
   a.v=0;
   if(!a.act)return;
   a.left-=dt;
@@ -270,6 +275,9 @@ function demoBackground(){
 }
 const GENERIC_LABEL={think:'Started a task',plan:'Planning',read:'Reading code',web:'Researching online',edit:'Editing a file',run:'Running a command',react:'A command failed',ask:'Needs your attention',done:'Finished',idle:'Idle'};
 
+// The time limit of a request follows the demo's own clock: it stands still while the demo is paused.
+function demoDeadlines(){for(const q of DEMO_REQ){if(q.state!=='pending')continue;const a=byId(q.employeeId);if(a&&a.act&&a.act.k==='ask'&&!a.approved)q.expiresAt=Date.now()+a.left*1000/speed;}}
+
 /* ---------- keep the people in the office in step with the agent list ---------- */
 function syncAgents(){
   const emps=CONFIG.employees.filter(e=>!e.founder&&e.desk!=null);
@@ -287,6 +295,9 @@ function syncAgents(){
     if(a.ds!==ds){a.ds=ds;if(a.act&&(zoneFor(a.act.k)==='desk')){a.q.unshift({...a.act});startAct(a);}}
     if(!LIVE)for(const s of a.sessions)s.visibility=e.confidential?'confidential':(DEMO_SESSIONS[e.id]||[]).some(x=>x.project===s.project&&x.confidential)?'confidential':'visible';
   }
+  const off=CONFIG.employees.filter(e=>!e.founder&&e.desk==null);
+  for(const a of away.slice())if(!off.some(e=>e.id===a.id))away.splice(away.indexOf(a),1);
+  for(const e of off){let a=away.find(x=>x.id===e.id);if(!a){a=newAgent(e);a.away=true;a.act={k:'idle',label:'No desk in the office'};if(!LIVE)a.sessions=demoSessionsFor(e);away.push(a);}applyEmp(a,e);}
   applyEmp(me,founder());const fl=JSON.stringify(founder().appearance);if(fl!==me.look){me.look=fl;hooks.rebuild(me);}
-  if(!byId(sel))sel=main()[0]?main()[0].id:null;
+  if(!person(sel))sel=team()[0]?team()[0].id:null;
 }

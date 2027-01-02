@@ -1,14 +1,15 @@
 {
   "name": "agent-office",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "A local 3D view of what your AI coding agents are doing.",
   "private": true,
   "license": "MIT",
   "main": "agent-office.js",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
   "scripts": {
     "start": "node agent-office.js --open",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node tools/check.js",
     "test:ui": "node tools/ui-smoke.mjs"
   }
 }

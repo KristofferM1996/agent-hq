@@ -13,11 +13,12 @@ const DESKS = 5;
 const HAIR_STYLES = ['short', 'crop', 'bun', 'long'];
 const ID_RE = /^[a-z][a-z0-9-]{0,19}$/;
 // Settings and history saved before 2.1.3 used numbered IDs (letters, a dash, then digits). They are converted when read.
-const OLD_ID_RE = /^[a-z]{1,6}-(\d{3,5})$/;
+// They were written in capitals, which an ID made today never is, so an agent called dev-001 keeps its ID.
+const OLD_ID_RE = /^[A-Z]{1,6}-(\d{3,5})$/;
 const OLD_IDS = ['founder', 'chatgpt', 'claude-code', 'codex', 'antigravity'];
 function cleanId(v) {
-  const id = str(v, 20).trim().toLowerCase(), old = OLD_ID_RE.exec(id);
-  return old ? OLD_IDS[+old[1]] || 'employee-' + (+old[1]) : id;
+  const id = str(v, 20).trim(), old = OLD_ID_RE.exec(id);
+  return old ? OLD_IDS[+old[1]] || 'employee-' + (+old[1]) : id.toLowerCase();
 }
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -83,24 +84,26 @@ function normalize(input) {
 
 function validate(cfg) {
   const errors = [];
-  const ids = new Set(), desks = new Map();
+  const ids = new Set(), desks = new Map(), byId = new Map(cfg.employees.map(e => [e.id, e]));
+  const who = e => displayName(e);
   let founders = 0;
   for (const e of cfg.employees) {
-    if (!ID_RE.test(e.id)) errors.push(`"${e.id || '(empty)'}" is not a valid agent ID. Use lowercase letters, numbers and dashes, like employee-5.`);
-    if (ids.has(e.id)) errors.push(`Agent ID ${e.id} is used twice.`);
+    if (!ID_RE.test(e.id)) errors.push(`"${e.id || '(empty)'}" is not a valid internal ID for ${who(e)}. Use lowercase letters, numbers and dashes, like employee-5.`);
+    if (ids.has(e.id)) errors.push(`The internal ID ${e.id} is used twice (${who(byId.get(e.id))}).`);
     ids.add(e.id);
-    if (!e.role && !e.name) errors.push(`${e.id} needs a name or a role.`);
-    if (e.provider && !PROVIDERS[e.provider]) errors.push(`${e.id} has an unknown provider "${e.provider}".`);
+    if (!e.role && !e.name) errors.push(`The agent with internal ID ${e.id} needs a name or a role.`);
+    if (e.provider && !PROVIDERS[e.provider]) errors.push(`${who(e)} has an unknown provider "${e.provider}".`);
     if (e.founder) { founders++; continue; }
     if (e.desk == null) continue;
-    if (!(e.desk >= 0 && e.desk < DESKS)) errors.push(`${e.id} has desk ${e.desk + 1}, but the office has desks 1 to ${DESKS}.`);
-    else if (desks.has(e.desk)) errors.push(`Desk ${e.desk + 1} is given to both ${desks.get(e.desk)} and ${e.id}.`);
-    else desks.set(e.desk, e.id);
+    if (!(e.desk >= 0 && e.desk < DESKS)) errors.push(`${who(e)} has desk ${e.desk + 1}, but the office has desks 1 to ${DESKS}.`);
+    else if (desks.has(e.desk)) errors.push(`Desk ${e.desk + 1} is given to both ${desks.get(e.desk)} and ${who(e)}.`);
+    else desks.set(e.desk, who(e));
   }
   if (founders !== 1) errors.push('There must be exactly one person marked as you.');
   for (const r of cfg.assignments) {
-    if (!ids.has(r.employeeId)) errors.push(`An assignment rule points to ${r.employeeId}, who isn't in the agent list.`);
-    if (!r.sessionId && !r.project) errors.push(`The assignment rule for ${r.employeeId} must name a session or a project. A provider alone isn't enough to identify an agent.`);
+    if (!r.employeeId && r.sessionId) continue;                 // "leave this session unassigned"
+    if (!ids.has(r.employeeId)) errors.push(`An assignment rule points to "${r.employeeId}", who isn't in the agent list.`);
+    if (!r.sessionId && !r.project) errors.push(`The assignment rule for ${byId.has(r.employeeId) ? who(byId.get(r.employeeId)) : r.employeeId} must name a session or a project. A provider alone isn't enough to identify an agent.`);
     if (r.provider && !PROVIDERS[r.provider]) errors.push(`An assignment rule has an unknown provider "${r.provider}".`);
   }
   if (!(cfg.retentionDays >= 1 && cfg.retentionDays <= 365)) errors.push('History retention must be between 1 and 365 days.');
@@ -119,12 +122,31 @@ function matchProject(pattern, s) {
   return re ? re.test(name) : name === p;
 }
 
-function resolveEmployee(cfg, s) {
+// Session rules come first. A project rule is checked against the folder the session started in, then the others it has used.
+// A session rule without an agent means "leave this one unassigned", even if a project rule matches.
+function resolveRule(cfg, s) {
   const ok = r => (!r.provider || r.provider === s.provider);
-  for (const r of cfg.assignments) if (r.sessionId && r.sessionId === s.sessionId && ok(r)) return r.employeeId;
-  for (const r of cfg.assignments) if (!r.sessionId && r.project && ok(r) && matchProject(r.project, s)) return r.employeeId;
+  for (const r of cfg.assignments) if (r.sessionId && r.sessionId === s.sessionId && ok(r)) return r;
+  const places = [{ cwd: s.cwd, project: s.project || s.appLabel }];
+  for (const cwd of s.folders || []) if (cwd !== s.cwd) places.push({ cwd, project: normPath(cwd).split('/').pop() });
+  for (const p of places) for (const r of cfg.assignments) if (!r.sessionId && r.project && ok(r) && matchProject(r.project, p)) return r;
   return null;
 }
+function resolveEmployee(cfg, s) { const r = resolveRule(cfg, s); return (r && r.employeeId) || null; }
 
-return { cleanId, PROVIDERS, DESKS, HAIR_STYLES, DEFAULT_CONFIG, normalize, validate, resolveEmployee, matchProject, displayName, clone };
+// Change who a session, or its whole project, belongs to. Returns the new list of rules.
+// employeeId '' leaves it with nobody. A project rule goes in just before the one it replaces, so it takes effect.
+function assign(cfg, s, employeeId, scope) {
+  const sameProvider = r => !r.provider || r.provider === s.provider;
+  const next = { ...cfg, assignments: cfg.assignments.filter(r => !(r.sessionId === s.sessionId && sameProvider(r))) };
+  const old = resolveRule(next, s);
+  if (!employeeId) { if (old) next.assignments.push({ employeeId: '', sessionId: s.sessionId, provider: s.provider, project: '' }); return next.assignments; }
+  if (scope !== 'project') { next.assignments.push({ employeeId, sessionId: s.sessionId, provider: s.provider, project: '' }); return next.assignments; }
+  const rule = { employeeId, project: s.cwd || s.project, provider: s.provider, sessionId: '' };
+  const at = old ? next.assignments.indexOf(old) : next.assignments.length;
+  next.assignments.splice(at, 0, rule);
+  return next.assignments.filter(r => r === rule || r.sessionId || r.provider !== rule.provider || normPath(r.project) !== normPath(rule.project));
+}
+
+return { cleanId, PROVIDERS, DESKS, HAIR_STYLES, DEFAULT_CONFIG, normalize, validate, resolveEmployee, resolveRule, assign, matchProject, displayName, clone };
 });

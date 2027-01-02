@@ -57,7 +57,7 @@ test('Codex: session id, folder, model, read vs run, patch file, failed tests, h
     { type: 'event_msg', payload: { type: 'task_complete' } }
   ]);
   assert.equal(ctx.sessionId, 'abc'); assert.equal(ctx.project, 'invoice-app'); assert.equal(ctx.model, 'gpt-5.5');
-  assert.deepEqual(out.map(e => e.kind), ['think', 'read', 'edit', 'run', 'react', 'progress', 'sub-start', 'sub-stop', 'progress', 'done']);
+  assert.deepEqual(out.map(e => e.kind), ['think', 'read', 'edit', 'run', 'react', 'progress', 'sub-start', 'progress', 'done'], 'starting a helper does not mean it has finished');
   assert.equal(out[2].file, 'export.py');
   assert.equal(out[4].label, 'Tests failed');
 });

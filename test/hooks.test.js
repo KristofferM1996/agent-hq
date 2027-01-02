@@ -23,7 +23,7 @@ test('installing keeps existing settings and hooks, adds ours once, and backs up
   assert.equal(cfg.hooks.PermissionRequest[0].matcher, '*');
   assert.equal(fs.readFileSync(b1, 'utf8'), original, 'the first backup holds the untouched original');
   assert.equal(hooks.listBackups(e.data).length, 2, 'every change makes a new backup; none is overwritten');
-  assert.deepEqual(hooks.installed(e.claude, APP), { notification: true, stop: true, approvals: true, installed: true, current: true, other: [] });
+  assert.deepEqual(hooks.installed(e.claude, APP), { notification: true, stop: true, approvals: true, installed: true, current: true, own: true, other: [] });
 });
 
 test('removing takes out only our hooks', () => {
