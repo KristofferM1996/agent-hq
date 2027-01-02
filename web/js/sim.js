@@ -276,7 +276,8 @@ function demoBackground(){
 const GENERIC_LABEL={think:'Started a task',plan:'Planning',read:'Reading code',web:'Researching online',edit:'Editing a file',run:'Running a command',react:'A command failed',ask:'Needs your attention',done:'Finished',idle:'Idle'};
 
 // The time limit of a request follows the demo's own clock: it stands still while the demo is paused.
-function demoDeadlines(){for(const q of DEMO_REQ){if(q.state!=='pending')continue;const a=byId(q.employeeId);if(a&&a.act&&a.act.k==='ask'&&!a.approved)q.expiresAt=Date.now()+a.left*1000/speed;}}
+// It is set in whole seconds, so the number shown can't flicker between two.
+function demoDeadlines(){for(const q of DEMO_REQ){if(q.state!=='pending')continue;const a=byId(q.employeeId);if(a&&a.act&&a.act.k==='ask'&&!a.approved)q.expiresAt=Date.now()+Math.round(a.left/speed)*1000;}}
 
 /* ---------- keep the people in the office in step with the agent list ---------- */
 function syncAgents(){

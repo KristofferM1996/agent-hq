@@ -3,6 +3,7 @@
 ## 2.5.1
 
 - The self-check in Settings is shown in Norwegian when the page is.
+- The countdown in the demo no longer flickers between two numbers while it is paused.
 - Changing the language can no longer lose the choice, or your other settings for this browser, when the page loads again.
 - ESLint runs in GitHub Actions, and what it found is tidied up.
 

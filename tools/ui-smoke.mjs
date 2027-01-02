@@ -172,16 +172,12 @@ async function details(browser) {
     return renderer.info.memory.geometries - before; });
   ok(grown === 0, `details: helpers leave no shapes behind on the graphics card (${grown})`);
   // Norwegian
-  const stored = () => page.evaluate(() => ({ LANG, set: SET.lang, stored: localStorage.getItem('agentOffice.prefs.v1'), origin: Math.round(performance.timeOrigin), select: (document.getElementById('p-lang') || {}).value, open: document.getElementById('dlg-set').open }));
-  let navs = 0; page.on('framenavigated', () => { navs++; });
   await page.click('#b-set'); await page.selectOption('#p-lang', 'no');
-  const beforeReload = await stored();
+  // The browser may not have finished storing the choice when the page loads again. Here it is removed, to be sure.
   await page.evaluate(() => localStorage.clear());
   await Promise.all([page.waitForNavigation(), page.click('#dlg-set footer button[data-close]')]);
   await page.waitForSelector('#roster .card');
-  const afterReload = await stored(); if (afterReload.LANG !== 'no') console.log('language:', JSON.stringify({ beforeReload, afterReload, navs }));
-  // the same when the browser has not finished storing the choice: here it is removed just before the page loads again
-  ok(afterReload.stored && JSON.parse(afterReload.stored).lang === 'no', 'details: the language is stored');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('agentOffice.prefs.v1') || '{}').lang) === 'no', 'details: the language is stored');
   ok(await page.textContent('#b-set') === 'Innstillinger' && await page.getAttribute('html', 'lang') === 'nb', 'details: the page can be shown in Norwegian');
   await wait(1200);
   const english = await page.evaluate(() => { const body = document.body.cloneNode(true); for (const x of body.querySelectorAll('script,#feed,.src,.lb')) x.remove(); return Object.keys(NO).filter(k => k.length > 12 && NO[k] !== k && body.textContent.includes(k)); });
