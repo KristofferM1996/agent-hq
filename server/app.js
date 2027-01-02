@@ -300,7 +300,7 @@ function createApp({ paths, port, appDir, clock = Date.now, freshMs = 6 * 3600e3
     if (req.method === 'GET' && p === '/api/doctor') {
       const { runChecks, format } = require('./doctor');
       runChecks({ paths, appDir, port, probePort: async () => ({ state: 'agent-office', version: VERSION }) })
-        .then(r => json(res, 200, { ok: true, text: format(r), problems: r.problems, warnings: r.warnings }), e => json(res, 500, { ok: false, error: String(e.message) }));
+        .then(r => json(res, 200, { ok: true, text: format(r), createdAt: r.createdAt, checks: r.checks, problems: r.problems, warnings: r.warnings }), e => json(res, 500, { ok: false, error: String(e.message) }));
       return;
     }
     if (req.method === 'GET' && p === '/api/decisions') return json(res, 200, { entries: decisions.list(300).map(decisionView), days: config.decisionLogDays, folder: decisions.dir });

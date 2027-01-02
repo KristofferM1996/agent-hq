@@ -4,7 +4,6 @@
 // parsers rely on is kept (field names, event types, tool names, model names, flags, common command words, exit codes).
 // Sessions that Agent Office treats as confidential or excluded are never included. The file is written locally only.
 const fs = require('fs');
-const path = require('path');
 const employees = require('./employees');
 const { classify } = require('./privacy');
 const { discover } = require('./discovery');
@@ -68,7 +67,7 @@ const PATHS = new Set(['file_path', 'notebook_path', 'path', 'absolutepath', 'ta
 const URLS = new Set(['url', 'repository_url', 'href', 'link']);
 const COMMANDS = new Set(['command', 'cmd', 'commandline', 'command_line']);
 const FOLDERS = new Set(['cwd', 'directory', 'dir', 'workdir', 'root', 'searchpath', 'directorypath']);
-const IDENT = /^[A-Za-z0-9_.:@+\/-]{1,64}$/;
+const IDENT = /^[A-Za-z0-9_.:@+/-]{1,64}$/;
 const SAFE_KEY = /^[A-Za-z_$][\w$.-]{0,48}$/;
 // Command words kept as they are: tools, sub-commands and shells. Everything else becomes "…".
 const WORDS = new Set(('npm npx pnpm yarn bun node deno python python3 py pip pip3 uv poetry pytest jest vitest mocha tsc eslint prettier ruff mypy black cargo go dotnet ' +

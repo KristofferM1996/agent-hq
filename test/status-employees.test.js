@@ -93,7 +93,7 @@ test('adding, renaming and removing agents through the config keeps it valid', (
 });
 
 test('settings, history and decisions saved with the older numbered IDs are converted', () => {
-  const fs = require('fs'), os = require('os'), path = require('path');
+  const fs = require('fs'), path = require('path');
   const { History, dayOf } = require('../server/history'), { DecisionLog } = require('../server/decisions');
   const old = n => 'AB-' + String(n).padStart(3, '0');
   const saved = E.normalize(E.DEFAULT_CONFIG);

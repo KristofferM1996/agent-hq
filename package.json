@@ -1,6 +1,6 @@
 {
   "name": "agent-office",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "A local 3D view of what your AI coding agents are doing.",
   "private": true,
   "license": "MIT",
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node agent-office.js --open",
     "test": "node --test \"test/*.test.js\"",
+    "lint": "npx --yes eslint@10.17.0 .",
     "check": "node tools/check.js",
     "test:ui": "node tools/ui-smoke.mjs"
   }

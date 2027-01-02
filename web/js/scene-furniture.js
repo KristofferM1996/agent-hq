@@ -1,6 +1,6 @@
 // Agent Office 3D office: desks, seating, shelves, the server cabinet, your office and the globe.
 function buildFurniture(scene,kit){
-const{M,BASIC,RBG,mk,bx,grp,wallGrp,ctex,cyl,WHITE,GRAPH,BLACK,CHROME,FRAME,LEATHER,NAVY}=kit;
+const{M,BASIC,mk,bx,grp,wallGrp,ctex,cyl,WHITE,GRAPH,BLACK,CHROME,FRAME,LEATHER,NAVY}=kit;
 /* ---- furniture ---- */
 const chairs=[];
 function officeChair(x,z,ry,spot,out){
@@ -143,7 +143,7 @@ bx(5.3,0,5.15,9.7,.012,8.2,M('#c9cdd4',.95),scene,0,false);bx(5.42,0,5.27,9.58,.
 let pend;
 {bx(3.05,.72,7.1,4.95,.77,7.9,M('#f2f3f5',.3),scene,.02);
   for(const x of [3.38,4.62]){bx(x-.03,0,7.25,x+.03,.72,7.75,GRAPH);bx(x-.03,0,7.2,x+.03,.03,7.8,GRAPH);}
-  bx(3.3,.77,7.18,3.66,.785,7.42,CHROME,scene,.006);const lid=grp(3.48,7.42,0,scene,.785);const lp=bx(-.18,0,-.012,.18,.25,0,CHROME,lid,.006);lid.rotation.x=-.25;
+  bx(3.3,.77,7.18,3.66,.785,7.42,CHROME,scene,.006);const lid=grp(3.48,7.42,0,scene,.785);bx(-.18,0,-.012,.18,.25,0,CHROME,lid,.006);lid.rotation.x=-.25;
   bx(4.15,.77,7.25,4.45,.775,7.55,M('#fbfbfc',.7));bx(3.85,.77,7.5,4.0,.776,7.72,BLACK,scene,.004);
   const gl=new THREE.MeshStandardMaterial({color:'#dbe8ef',roughness:.05,metalness:.1,transparent:true,opacity:.5});
   mk(cyl(.035,.03,.12,14),gl,4.65,.83,7.3);mk(cyl(.035,.03,.12,14),gl,3.25,.83,7.72);
